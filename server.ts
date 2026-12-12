@@ -81,6 +81,8 @@ import {
   CAPTION_LONG_COMMERCIAL,
   hasArticleText,
   JOURNALISTIC_RULES,
+  LONG_CAPTION_INPUT_ERROR_MESSAGES,
+  longCaptionInputError,
   normalizeCaptionLengths,
   normalizeLongCaptions,
 } from './server/caption-lengths';
@@ -2026,9 +2028,11 @@ ${article.content}
       if (!hasArticleText(article)) {
         return res.status(400).json({ code: 'INVALID_ARTICLE', error: 'Datos de la noticia incompletos.' });
       }
-      // Same source-text cap as /api/extract: this call does not consume a publication, so bound its cost.
-      if (String(article.content).length > getOptionalNumberEnv('MAX_ARTICLE_INPUT_CHARS', 60000)) {
-        return res.status(400).json({ code: 'ARTICLE_TOO_LONG', error: 'El texto de la noticia supera el máximo permitido.' });
+      // This call does not consume a publication, so bound its whole prompt input: the same source-text cap as
+      // /api/extract plus a per-field cap on every other interpolated string.
+      const inputError = longCaptionInputError(article, identity, getOptionalNumberEnv('MAX_ARTICLE_INPUT_CHARS', 60000));
+      if (inputError) {
+        return res.status(400).json({ code: inputError, error: LONG_CAPTION_INPUT_ERROR_MESSAGES[inputError] });
       }
       try {
         const generation = await runTrackedGeminiOperation({

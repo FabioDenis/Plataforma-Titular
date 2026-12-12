@@ -19,6 +19,7 @@ Branch `feat/caption-lengths` (from `main`). One PR for this stage, description 
 | ID | Specs | Route | Commit |
 |---|---|---|---|
 | T1 | S1-S8 | worker — server (short in schema + normalization + long endpoint) and CaptionsTabs UI, with tests | ef86bc9, e1e59e7, e7db570 |
+| T2 | S3-S8 | worker — fix review advisories R1-001, R3-001, R3-002 of the full-range review (see L7) | (this commit) |
 
 ## Log
 
@@ -28,3 +29,7 @@ Branch `feat/caption-lengths` (from `main`). One PR for this stage, description 
 - **L4** (decision): the long text is not merged through `setCurrentPosts` because a new `posts` identity resets the card edits in `VisualCardPreview` (lines 76-80); CaptionsTabs keeps it and App saves it into the history item (verified: reloading the item from history shows the long text without a new call).
 - **L5** (evidence, real Gemini): `thinkingLevel: MINIMAL` is rejected with HTTP 400 by gemini-3.8-flash; switched to `LOW` (e7db570). Long captions measured 1,116 (Instagram) and 1,164 (Facebook) characters. Native review approved ef86bc9 with 4 advisories; R1-001 (source text cap) and R3-002 (malformed response) fixed in e1e59e7; R3-001 not an issue (`addHistoryItem` upserts by id); R3-003 (no component test runner) left as is.
 - **L6** (evidence): lint OK, test:unit 111/111 after the fixes. The card/PNG export is untouched by this stage.
+- **L7** (user): "arregla los R" — fix the three advisories of the full-range native review:
+  - R1-001 (server.ts generate-caption-long): only article.content is capped; title, subtitle, publisher, category, publishedAt, author and identity fields (name, editorial tone, formalityLevel, emojiUsage, callToAction, etc.) are interpolated into the Gemini prompt unbounded, so a huge value bypasses the cost cap. Bound the whole prompt input before calling Gemini.
+  - R3-001 (src/App.tsx history save): the history entry is rebuilt from the snapshot taken when the request started and upserted whole, so a concurrent change to that entry is overwritten; untested.
+  - R3-002 (CaptionsTabs): the client state logic (selector visibility per network, fallback to medium, long loading/error/retry, stale-response guard) has no executable coverage.

@@ -1,16 +1,25 @@
 import React, { useRef, useState } from 'react';
 import { Copy, Check, Instagram, Facebook, Edit2, Share2, Loader2, RotateCcw } from 'lucide-react';
 import { SocialPostsOutput } from '../types';
+import {
+  buildCopyText,
+  captionEditKey,
+  CaptionLength,
+  CaptionPlatform as Platform,
+  createRequestSequence,
+  currentCaptionText,
+  effectiveLength,
+  LoadedLongCaptions,
+  LongCaptionsResult,
+  LongCaptionStatus,
+  longTextFor,
+  shouldRequestLong,
+  visibleLengthOptions,
+} from '../utils/captionLengths';
 
-type Platform = 'instagram' | 'facebook';
-type CaptionLength = 'short' | 'medium' | 'long';
-export type LongCaptionsResult = Record<Platform, { long: string }>;
+export type { LongCaptionsResult };
 
-const LENGTH_OPTIONS: { id: CaptionLength; label: string }[] = [
-  { id: 'short', label: 'Corto' },
-  { id: 'medium', label: 'Medio' },
-  { id: 'long', label: 'Largo' },
-];
+const LENGTH_LABELS: Record<CaptionLength, string> = { short: 'Corto', medium: 'Medio', long: 'Largo' };
 
 interface CaptionsTabsProps {
   posts: SocialPostsOutput;
@@ -28,14 +37,14 @@ export const CaptionsTabs: React.FC<CaptionsTabsProps> = ({ posts, callToAction,
   // Inline edits, kept separately per network and length so switching never loses them.
   const [edits, setEdits] = useState<Record<string, string>>({});
   // Long captions loaded on demand for the current generation.
-  const [loadedLong, setLoadedLong] = useState<Partial<Record<Platform, string>>>({});
-  const [longStatus, setLongStatus] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [loadedLong, setLoadedLong] = useState<LoadedLongCaptions>({});
+  const [longStatus, setLongStatus] = useState<LongCaptionStatus>('idle');
   const [longError, setLongError] = useState('');
-  const requestSeq = useRef(0);
+  const requestSeq = useRef(createRequestSequence());
 
   // Reset edits and on-demand texts when a different generation is shown.
   React.useEffect(() => {
-    requestSeq.current += 1;
+    requestSeq.current.invalidate();
     setEdits({});
     setLoadedLong({});
     setLongStatus('idle');
@@ -43,21 +52,14 @@ export const CaptionsTabs: React.FC<CaptionsTabsProps> = ({ posts, callToAction,
     setActiveLength('medium');
   }, [posts]);
 
-  const lengths = posts.captionLengths?.[activePlatform];
-  const showLengthSelector = Boolean(lengths);
-  const selectedLength: CaptionLength = showLengthSelector ? activeLength : 'medium';
-  const longText = loadedLong[activePlatform] ?? lengths?.long;
+  const lengthOptions = visibleLengthOptions(posts, activePlatform, Boolean(onRequestLongCaptions)).map((id) => ({ id, label: LENGTH_LABELS[id] }));
+  const showLengthSelector = lengthOptions.length > 0;
+  const selectedLength = effectiveLength(posts, activePlatform, activeLength);
+  const longText = longTextFor(posts, activePlatform, loadedLong);
   const waitingForLong = selectedLength === 'long' && !longText;
-  const lengthOptions = LENGTH_OPTIONS.filter((option) => option.id !== 'long' || onRequestLongCaptions || lengths?.long);
 
-  const baseText = (): string => {
-    if (selectedLength === 'short') return lengths?.short || '';
-    if (selectedLength === 'long') return longText || '';
-    return posts[activePlatform]?.caption || '';
-  };
-
-  const editKey = `${activePlatform}:${selectedLength}`;
-  const currentText = edits[editKey] ?? baseText();
+  const editKey = captionEditKey(activePlatform, selectedLength);
+  const currentText = currentCaptionText(posts, activePlatform, selectedLength, loadedLong, edits);
 
   const setCurrentCaption = (text: string) => {
     setEdits((previous) => ({ ...previous, [editKey]: text }));
@@ -65,16 +67,16 @@ export const CaptionsTabs: React.FC<CaptionsTabsProps> = ({ posts, callToAction,
 
   const requestLong = async () => {
     if (!onRequestLongCaptions) return;
-    const seq = requestSeq.current;
+    const seq = requestSeq.current.token();
     setLongStatus('loading');
     setLongError('');
     try {
       const result = await onRequestLongCaptions();
-      if (seq !== requestSeq.current) return;
+      if (!requestSeq.current.isCurrent(seq)) return;
       setLoadedLong({ instagram: result.instagram.long, facebook: result.facebook.long });
       setLongStatus('idle');
     } catch (err: any) {
-      if (seq !== requestSeq.current) return;
+      if (!requestSeq.current.isCurrent(seq)) return;
       setLongError(err?.message || 'No se pudo generar la versión larga.');
       setLongStatus('error');
     }
@@ -82,22 +84,13 @@ export const CaptionsTabs: React.FC<CaptionsTabsProps> = ({ posts, callToAction,
 
   const handleSelectLength = (length: CaptionLength) => {
     setActiveLength(length);
-    if (length === 'long' && !longText && longStatus !== 'loading') void requestLong();
+    if (shouldRequestLong(length, longText, longStatus)) void requestLong();
   };
 
   const handleCopy = () => {
-    const baseCaption = currentText;
-    // The editorial CTA must always close the caption (skip when the AI already appended it).
-    const ctaText = callToAction?.trim();
-    const caption = ctaText && !baseCaption.includes(ctaText) ? `${baseCaption}
-
-${ctaText}` : baseCaption;
-    // Manual upload flow: copy caption + hashtags together (skip if already present).
-    const hashtagLine = posts.hashtags?.length
-      ? posts.hashtags.map((tag) => (tag.startsWith('#') ? tag : `#${tag}`)).join(' ')
-      : '';
-    const textToCopy = hashtagLine && !caption.includes(hashtagLine) ? `${caption}\n\n${hashtagLine}` : caption;
-    navigator.clipboard.writeText(textToCopy);
+    // Manual upload flow: the shown caption closed by the editorial CTA, plus the hashtags (each skipped when
+    // already present).
+    navigator.clipboard.writeText(buildCopyText(currentText, callToAction, posts.hashtags));
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

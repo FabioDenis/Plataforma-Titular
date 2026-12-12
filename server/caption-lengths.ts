@@ -75,6 +75,47 @@ export function hasArticleText(article: unknown): boolean {
   return isObject(article) && nonEmptyTrimmed(article.title) !== null && nonEmptyTrimmed(article.content) !== null;
 }
 
+/** Maximum characters of every short string interpolated into the long caption prompt (all but the content). */
+export const LONG_CAPTION_FIELD_MAX_CHARS = 500;
+/** Article fields buildLongCaptionRequestConfig interpolates besides `content` (capped by MAX_ARTICLE_INPUT_CHARS). */
+export const LONG_CAPTION_ARTICLE_FIELDS = ['title', 'subtitle', 'publisher', 'category', 'publishedAt'] as const;
+/** identity.editorial fields buildLongCaptionRequestConfig interpolates (`identity.name` is capped too). */
+export const LONG_CAPTION_EDITORIAL_FIELDS = ['tone', 'formalityLevel', 'emojiUsage', 'callToAction'] as const;
+
+export type LongCaptionInputError = 'ARTICLE_TOO_LONG' | 'INPUT_TOO_LONG';
+export const LONG_CAPTION_INPUT_ERROR_MESSAGES: Record<LongCaptionInputError, string> = {
+  ARTICLE_TOO_LONG: 'El texto de la noticia supera el máximo permitido.',
+  INPUT_TOO_LONG: 'Los datos de la noticia o de la identidad editorial superan el máximo permitido.',
+};
+
+/** Length of a value as a template literal would interpolate it; values that cannot be stringified count as unbounded. */
+function interpolatedLength(value: unknown): number {
+  if (value === undefined || value === null) return 0;
+  try {
+    return String(value).length;
+  } catch {
+    return Number.POSITIVE_INFINITY;
+  }
+}
+
+/**
+ * Bounds the whole client-supplied input of the long caption prompt, so this call (which does not consume a
+ * publication) cannot be inflated through any interpolated field. Oversized values are rejected, never
+ * truncated: cutting the CTA would break the mandatory-CTA rule. Returns null when the input is acceptable.
+ */
+export function longCaptionInputError(article: unknown, identity: unknown, maxContentChars: number): LongCaptionInputError | null {
+  const source: Record<string, unknown> = isObject(article) ? article : {};
+  if (interpolatedLength(source.content) > maxContentChars) return 'ARTICLE_TOO_LONG';
+  const profile: Record<string, unknown> = isObject(identity) ? identity : {};
+  const editorial: Record<string, unknown> = isObject(profile.editorial) ? profile.editorial : {};
+  const capped = [
+    ...LONG_CAPTION_ARTICLE_FIELDS.map((field) => source[field]),
+    profile.name,
+    ...LONG_CAPTION_EDITORIAL_FIELDS.map((field) => editorial[field]),
+  ];
+  return capped.some((value) => interpolatedLength(value) > LONG_CAPTION_FIELD_MAX_CHARS) ? 'INPUT_TOO_LONG' : null;
+}
+
 export const LONG_CAPTION_RESPONSE_SCHEMA = {
   type: Type.OBJECT,
   properties: {
@@ -84,7 +125,11 @@ export const LONG_CAPTION_RESPONSE_SCHEMA = {
   required: ['instagram', 'facebook'],
 };
 
-/** Gemini request for the long Instagram and Facebook captions, both in one call. */
+/**
+ * Gemini request for the long Instagram and Facebook captions, both in one call. Every client-supplied value
+ * interpolated here must be listed in longCaptionInputError (content, LONG_CAPTION_ARTICLE_FIELDS, identity.name,
+ * LONG_CAPTION_EDITORIAL_FIELDS) so the prompt stays bounded.
+ */
 export function buildLongCaptionRequestConfig(article: any, identity: any) {
   const hasIdentity = Boolean(identity && identity.visual);
   const editorial = hasIdentity ? identity.editorial : null;

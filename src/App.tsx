@@ -4,6 +4,7 @@ import { UrlForm } from './components/UrlForm';
 import { ExtractedArticleCard } from './components/ExtractedArticleCard';
 import { VisualCardPreview } from './components/VisualCardPreview';
 import { CaptionsTabs, LongCaptionsResult } from './components/CaptionsTabs';
+import { mergeLongCaptions } from './utils/captionLengths';
 import { HashtagsAndMetadata } from './components/HashtagsAndMetadata';
 import { HistoryDrawer } from './components/HistoryDrawer';
 import { BrandingModal } from './components/BrandingModal';
@@ -238,22 +239,16 @@ function MainAppContent() {
     }
     const result: LongCaptionsResult = { instagram: { long: instagramLong }, facebook: { long: facebookLong } };
 
-    // Save the long texts into the history entry they were generated for.
+    // Save the long texts into the history entry they were generated for, writing only those fields so a
+    // concurrent change to the entry is kept.
     if (historyItem?.posts.captionLengths) {
-      const lengths = historyItem.posts.captionLengths;
-      const updated: GeneratedNewsResult = {
-        ...historyItem,
-        posts: {
-          ...historyItem.posts,
-          captionLengths: {
-            ...lengths,
-            ...(lengths.instagram ? { instagram: { ...lengths.instagram, long: result.instagram.long } } : {}),
-            ...(lengths.facebook ? { facebook: { ...lengths.facebook, long: result.facebook.long } } : {}),
-          },
-        },
-      };
-      setCurrentHistoryItem((current) => (current?.id === updated.id ? updated : current));
-      persist(workspace.addHistoryItem(updated), 'No se pudo guardar la versión larga en el historial del medio.');
+      setCurrentHistoryItem((current) =>
+        current?.id === historyItem.id ? { ...current, posts: mergeLongCaptions(current.posts, result) } : current
+      );
+      persist(
+        workspace.saveLongCaptions(historyItem.id, historyItem.posts, result),
+        'No se pudo guardar la versión larga en el historial del medio.'
+      );
     }
     return result;
   };

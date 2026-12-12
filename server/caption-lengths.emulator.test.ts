@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
+import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import type { GeminiAttempt, GeminiResult } from './gemini';
 
 // These values are intentionally set before any Firebase Admin/server import.
@@ -12,7 +15,8 @@ process.env.GEMINI_FALLBACK_MODELS = '';
 
 const { getAdminDb } = await import('./firebase-admin');
 const { createApp } = await import('../server');
-const { JOURNALISTIC_RULES } = await import('./caption-lengths');
+const { JOURNALISTIC_RULES, LONG_CAPTION_FIELD_MAX_CHARS } = await import('./caption-lengths');
+const { buildLongCaptionsUpdate } = await import('../src/utils/captionLengths');
 
 let sequence = 0;
 
@@ -158,6 +162,61 @@ test('generate-caption-long is tracked as generate-caption-long without consumin
   assert.equal(org.publicationUsed, 0);
   const aggregate = (await db.collection(`organizations/${identity.orgId}/aiUsageMonthly`).get()).docs[0].data();
   assert.equal(aggregate.totalTokens, 15);
+});
+
+test('generate-caption-long accepts input with every capped field at its maximum and reaches Gemini', async () => {
+  const identity = nextIdentity();
+  await seed(identity);
+  let calls = 0;
+  const generateGeminiContent: any = async (_request: any, dependencies: any) => {
+    calls += 1;
+    await dependencies.onAttempt(attempt());
+    return result({ instagram: { long: 'IG largo' }, facebook: { long: 'FB largo' } });
+  };
+  const atCap = 'x'.repeat(LONG_CAPTION_FIELD_MAX_CHARS);
+  const article = { title: atCap, subtitle: atCap, publisher: atCap, category: atCap, publishedAt: atCap, content: 'Contenido' };
+  const fullIdentity = { name: atCap, visual: {}, editorial: { tone: atCap, formalityLevel: atCap, emojiUsage: atCap, callToAction: atCap } };
+  await withApp(generateGeminiContent, async (baseUrl) => {
+    const response = await post(baseUrl, '/api/generate-caption-long', identity.uid, 'caption-long-00003', { article, identity: fullIdentity });
+    assert.equal(response.status, 200);
+  });
+  assert.equal(calls, 1);
+});
+
+// --- Saving the long captions into a history entry (client SDK, real rules) ---
+
+test('a member saves only the long fields with a dotted update, keeping concurrent changes to the entry', async () => {
+  const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8085').split(':');
+  const env = await initializeTestEnvironment({
+    projectId: 'demo-titular-caption-rules',
+    firestore: { rules: readFileSync('firestore.rules', 'utf8'), host, port: Number(port) },
+  });
+  try {
+    await env.clearFirestore();
+    const posts = { ...POSTS, captionLengths: { instagram: { short: 'IG corto', medium: 'Instagram medio' } } };
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'organizations/org_a'), { ownerUid: 'alice', members: ['carol'] });
+      await setDoc(doc(db, 'organizations/org_a/history/news-1'), { id: 'news-1', createdAt: 'now', article: ARTICLE, posts });
+    });
+    const carol = env.authenticatedContext('carol').firestore();
+    // A concurrent change by another member after the long request started.
+    await assertSucceeds(updateDoc(doc(carol, 'organizations/org_a/history/news-1'), { 'posts.hashtags': ['#editado'] }));
+    const update = buildLongCaptionsUpdate(posts, { instagram: { long: 'IG largo' }, facebook: { long: 'FB largo' } });
+    await assertSucceeds(updateDoc(doc(carol, 'organizations/org_a/history/news-1'), update));
+    let stored: any;
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      stored = (await getDoc(doc(ctx.firestore(), 'organizations/org_a/history/news-1'))).data();
+    });
+    assert.deepEqual(stored.posts.captionLengths, { instagram: { short: 'IG corto', medium: 'Instagram medio', long: 'IG largo' } });
+    assert.deepEqual(stored.posts.hashtags, ['#editado']);
+    assert.equal(stored.posts.instagram.caption, 'Instagram medio');
+    assert.deepEqual(stored.article, ARTICLE);
+    const mallory = env.authenticatedContext('mallory').firestore();
+    await assertFails(updateDoc(doc(mallory, 'organizations/org_a/history/news-1'), update));
+  } finally {
+    await env.cleanup();
+  }
 });
 
 test('generate-caption-long marks the generation failed when the model omits a long caption', async () => {
