@@ -135,14 +135,14 @@ test('article validation requires a non-empty title and content', () => {
   }
 });
 
-test('long request keeps the journalistic rules, the identity tone and the mandatory CTA, at minimal thinking', () => {
+test('long request keeps the journalistic rules, the identity tone and the mandatory CTA, at low thinking', () => {
   const config = buildLongCaptionRequestConfig(
     { title: 'Título', subtitle: 'Bajada', content: 'Contenido fuente.', publisher: 'Medio' },
     { name: 'Diario', visual: {}, editorial: { tone: 'Cercano', emojiUsage: 'Alto', callToAction: 'Leé más en el link de la bio' } }
   );
   assert.equal(CAPTION_LONG_COMMERCIAL, false);
   assert.equal(config.config.thinkingConfig.thinkingLevel, LONG_CAPTION_THINKING_LEVEL);
-  assert.equal(LONG_CAPTION_THINKING_LEVEL, 'MINIMAL');
+  assert.equal(LONG_CAPTION_THINKING_LEVEL, 'LOW');
   assert.equal(config.config.responseMimeType, 'application/json');
   const system = config.config.systemInstruction;
   assert.ok(system.includes(JOURNALISTIC_RULES));

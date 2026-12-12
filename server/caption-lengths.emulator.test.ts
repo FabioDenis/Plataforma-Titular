@@ -146,7 +146,7 @@ test('generate-caption-long is tracked as generate-caption-long without consumin
     assert.deepEqual(await response.json(), { instagram: { long: 'IG largo' }, facebook: { long: 'FB largo' }, generationId: 'caption-long-00001' });
   });
   assert.equal(requests.length, 1);
-  assert.equal(requests[0].config.thinkingConfig.thinkingLevel, 'MINIMAL');
+  assert.equal(requests[0].config.thinkingConfig.thinkingLevel, 'LOW');
   assert.ok(requests[0].config.systemInstruction.includes(JOURNALISTIC_RULES));
   assert.match(requests[0].config.systemInstruction, /"Leé más en la bio"/);
   const db = getAdminDb();

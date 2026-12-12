@@ -7,8 +7,11 @@ export type CaptionLengthNetwork = (typeof CAPTION_LENGTH_NETWORKS)[number];
 /** The long caption is an on-demand variant of an existing generation: it never consumes a publication. */
 export const CAPTION_LONG_COMMERCIAL = false;
 
-/** Lowest thinking level the SDK accepts; applied only to the long caption call to keep it cheap. */
-export const LONG_CAPTION_THINKING_LEVEL = ThinkingLevel.MINIMAL;
+/**
+ * Low thinking level for the long caption call only, to keep it cheap. MINIMAL is rejected with
+ * HTTP 400 by gemini-3.8-flash (observed against the real API), so LOW is the lowest that works.
+ */
+export const LONG_CAPTION_THINKING_LEVEL = ThinkingLevel.LOW;
 
 /**
  * Journalistic rules shared by every prompt that writes captions. The text is the one /api/generate-posts
