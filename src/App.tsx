@@ -231,7 +231,12 @@ function MainAppContent() {
     if (!res.ok) {
       throw new Error(data.error || 'No se pudo generar la versión larga. Intentá nuevamente.');
     }
-    const result: LongCaptionsResult = { instagram: { long: data.instagram.long }, facebook: { long: data.facebook.long } };
+    const instagramLong = data?.instagram?.long;
+    const facebookLong = data?.facebook?.long;
+    if (typeof instagramLong !== 'string' || typeof facebookLong !== 'string') {
+      throw new Error('No se pudo generar la versión larga. Intentá nuevamente.');
+    }
+    const result: LongCaptionsResult = { instagram: { long: instagramLong }, facebook: { long: facebookLong } };
 
     // Save the long texts into the history entry they were generated for.
     if (historyItem?.posts.captionLengths) {

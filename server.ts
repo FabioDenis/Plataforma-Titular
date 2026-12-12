@@ -2026,6 +2026,10 @@ ${article.content}
       if (!hasArticleText(article)) {
         return res.status(400).json({ code: 'INVALID_ARTICLE', error: 'Datos de la noticia incompletos.' });
       }
+      // Same source-text cap as /api/extract: this call does not consume a publication, so bound its cost.
+      if (String(article.content).length > getOptionalNumberEnv('MAX_ARTICLE_INPUT_CHARS', 60000)) {
+        return res.status(400).json({ code: 'ARTICLE_TOO_LONG', error: 'El texto de la noticia supera el máximo permitido.' });
+      }
       try {
         const generation = await runTrackedGeminiOperation({
           user: req.user!, operation: 'generate-caption-long', commercial: CAPTION_LONG_COMMERCIAL,

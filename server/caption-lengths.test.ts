@@ -214,6 +214,20 @@ test('generate-caption-long rejects an incomplete article with 400', async () =>
   });
 });
 
+test('generate-caption-long rejects a source text over MAX_ARTICLE_INPUT_CHARS without calling Gemini', async () => {
+  process.env.MAX_ARTICLE_INPUT_CHARS = '50';
+  try {
+    await withApp(async (baseUrl, geminiCalls) => {
+      const response = await postLong(baseUrl, { article: { title: 'T', content: 'x'.repeat(51) } });
+      assert.equal(response.status, 400);
+      assert.deepEqual(await response.json(), { code: 'ARTICLE_TOO_LONG', error: 'El texto de la noticia supera el máximo permitido.' });
+      assert.equal(geminiCalls(), 0);
+    });
+  } finally {
+    delete process.env.MAX_ARTICLE_INPUT_CHARS;
+  }
+});
+
 test('generate-caption-long is rate limited per user', async () => {
   process.env.CAPTION_LONG_RATE_LIMIT_PER_MINUTE = '2';
   try {
