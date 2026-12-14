@@ -38,6 +38,9 @@ import {
   CATEGORY_STYLE_OPTIONS,
   COMPOSITION_POSITION_OPTIONS,
 } from '../data/hermesOfficialTemplates';
+import { groupFontsByCategory, savedFontOutsideList } from '../utils/fonts';
+
+const FONT_GROUPS = groupFontsByCategory(AVAILABLE_FONTS);
 
 export interface HermesUnifiedEditorControlsProps {
   customization: HermesTemplateCustomization;
@@ -111,6 +114,9 @@ export const HermesUnifiedEditorControls: React.FC<HermesUnifiedEditorControlsPr
       ...partial,
     });
   };
+
+  // A saved font that is no longer offered keeps rendering and stays selected.
+  const savedFont = savedFontOutsideList(AVAILABLE_FONTS, customization.fontFamily);
 
   const tabs = [
     { id: 'format', label: 'Formato', icon: Smartphone },
@@ -512,24 +518,42 @@ export const HermesUnifiedEditorControls: React.FC<HermesUnifiedEditorControlsPr
             {/* TIPOGRAFÍA PRINCIPAL (TITULAR) */}
             <div className="bg-brand-navy/5 p-3 border border-brand-navy/15 rounded-lg space-y-2">
               <label className="block text-xs font-bold text-brand-navy">Fuente del Titular:</label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                {AVAILABLE_FONTS.map((font) => (
+              {savedFont && (
+                <div className="grid grid-cols-1 gap-1.5">
                   <button
-                    key={font.id}
-                    onClick={() => update({ fontFamily: font.id })}
-                    className={`p-2 rounded-md border text-left transition-all ${
-                      customization.fontFamily === font.id
-                        ? 'bg-brand-primary text-brand-ink border-brand-primary-deep'
-                        : 'bg-white text-brand-navy/80 border-brand-navy/15 hover:text-brand-ink'
-                    }`}
+                    type="button"
+                    className="p-2 rounded-md border text-left transition-all bg-brand-primary text-brand-ink border-brand-primary-deep"
                   >
-                    <div className="text-xs font-bold" style={{ fontFamily: font.id }}>
-                      {font.label.split('(')[0].trim()}
+                    <div className="text-xs font-bold" style={{ fontFamily: savedFont }}>
+                      Fuente guardada
                     </div>
-                    <div className="text-[9px] text-brand-navy/60 opacity-80">{font.label}</div>
+                    <div className="text-[9px] text-brand-navy/60 opacity-80">{savedFont}</div>
                   </button>
-                ))}
-              </div>
+                </div>
+              )}
+              {FONT_GROUPS.map((group) => (
+                <div key={group.category} className="space-y-1">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-brand-navy/60">{group.label}</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {group.fonts.map((font) => (
+                      <button
+                        key={font.id}
+                        onClick={() => update({ fontFamily: font.id })}
+                        className={`p-2 rounded-md border text-left transition-all ${
+                          customization.fontFamily === font.id
+                            ? 'bg-brand-primary text-brand-ink border-brand-primary-deep'
+                            : 'bg-white text-brand-navy/80 border-brand-navy/15 hover:text-brand-ink'
+                        }`}
+                      >
+                        <div className="text-xs font-bold" style={{ fontFamily: font.id }}>
+                          {font.label.split('(')[0].trim()}
+                        </div>
+                        <div className="text-[9px] text-brand-navy/60 opacity-80">{font.label}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
 
             {/* TAMAÑO DEL TITULAR */}

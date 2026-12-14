@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { primaryFontFamily, selectFontFaces, extractFontUrls } from './fontEmbed';
+import { AVAILABLE_FONTS } from '../data/hermesOfficialTemplates';
 
 const GOOGLE_CSS = `
 /* cyrillic */
@@ -53,6 +54,46 @@ test('keeps only the latin faces of the families used by the card', () => {
 
 test('returns no faces when the card uses no web font', () => {
   assert.deepEqual(selectFontFaces(GOOGLE_CSS, new Set(['arial'])), []);
+});
+
+/** A latin face per family, in the shape Google Fonts serves for the index.html link. */
+function latinFace(family: string): string {
+  const slug = family.toLowerCase().replace(/\s+/g, '');
+  return `/* latin */
+@font-face {
+  font-family: '${family}';
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/${slug}/latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153;
+}`;
+}
+
+const OFFERED_FAMILIES = AVAILABLE_FONTS.map((font) => (font.id.split(',')[0] || '').trim().replace(/^'|'$/g, ''));
+
+test('embeds the face of every font offered in the selector when the card uses it', () => {
+  const css = OFFERED_FAMILIES.map(latinFace).join('\n');
+  for (const font of AVAILABLE_FONTS) {
+    const family = primaryFontFamily(font.id);
+    const faces = selectFontFaces(css, new Set([family]));
+    assert.equal(faces.length, 1, font.id);
+    const slug = family.replace(/\s+/g, '');
+    assert.deepEqual(extractFontUrls(faces[0]), [`https://fonts.gstatic.com/s/${slug}/latin.woff2`], font.id);
+  }
+});
+
+test('embeds new families with spaces and digits in the name', () => {
+  const css = ['Roboto Slab', 'Source Serif 4', 'Libre Baskerville', 'Bebas Neue', 'Lora'].map(latinFace).join('\n');
+  const faces = selectFontFaces(css, new Set(['roboto slab', 'source serif 4', 'bebas neue']));
+  assert.deepEqual(
+    faces.map((face) => extractFontUrls(face)[0]),
+    [
+      'https://fonts.gstatic.com/s/robotoslab/latin.woff2',
+      'https://fonts.gstatic.com/s/sourceserif4/latin.woff2',
+      'https://fonts.gstatic.com/s/bebasneue/latin.woff2',
+    ]
+  );
 });
 
 test('extracts every font file url of a face', () => {

@@ -1,3 +1,5 @@
+import type { FontCategory } from '../utils/fonts';
+
 export type HermesCardFormat = 'instagram-feed' | 'instagram-story' | 'facebook-feed' | 'square-post';
 
 export interface HermesFormatConfig {
@@ -333,13 +335,28 @@ export const HERMES_OFFICIAL_TEMPLATES: HermesOfficialTemplate[] = [
   },
 ];
 
-export const AVAILABLE_FONTS = [
+// Every family here must be requested in the Google Fonts <link> of index.html (checked by src/utils/fonts.test.ts).
+// The ids are stored in saved customizations: never change an existing id string.
+export const AVAILABLE_FONTS: { id: string; label: string; category: FontCategory }[] = [
   { id: "'Montserrat', sans-serif", label: 'Montserrat (Moderna, Geométrica)', category: 'sans' },
   { id: "'Inter', sans-serif", label: 'Inter (Neogrotesca, Neutra)', category: 'sans' },
   { id: "'Poppins', sans-serif", label: 'Poppins (Amigable, Redondeada)', category: 'sans' },
   { id: "'Merriweather', serif", label: 'Merriweather (Prensa Clásica, Serif)', category: 'serif' },
   { id: "'Playfair Display', serif", label: 'Playfair Display (Editorial Premium)', category: 'serif' },
   { id: "'Roboto Slab', serif", label: 'Roboto Slab (Sólida, Periodística)', category: 'serif' },
+  { id: "'Archivo', sans-serif", label: 'Archivo (Grotesca, Compacta)', category: 'sans' },
+  { id: "'DM Sans', sans-serif", label: 'DM Sans (Limpia, Contemporánea)', category: 'sans' },
+  { id: "'Manrope', sans-serif", label: 'Manrope (Moderna, Técnica)', category: 'sans' },
+  { id: "'Instrument Sans', sans-serif", label: 'Instrument Sans (Precisa, Actual)', category: 'sans' },
+  { id: "'Lato', sans-serif", label: 'Lato (Cálida, Legible)', category: 'sans' },
+  { id: "'Roboto', sans-serif", label: 'Roboto (Neutra, Versátil)', category: 'sans' },
+  { id: "'Raleway', sans-serif", label: 'Raleway (Elegante, Fina)', category: 'sans' },
+  { id: "'Lora', serif", label: 'Lora (Editorial, Cálida)', category: 'serif' },
+  { id: "'Libre Baskerville', serif", label: 'Libre Baskerville (Clásica, Libro)', category: 'serif' },
+  { id: "'Source Serif 4', serif", label: 'Source Serif 4 (Editorial, Sobria)', category: 'serif' },
+  { id: "'Anton', sans-serif", label: 'Anton (Impacto, Condensada)', category: 'display' },
+  { id: "'Bebas Neue', sans-serif", label: 'Bebas Neue (Titular, Mayúsculas)', category: 'display' },
+  { id: "'Oswald', sans-serif", label: 'Oswald (Condensada, Fuerte)', category: 'display' },
 ];
 
 export const FONT_WEIGHT_OPTIONS = [
