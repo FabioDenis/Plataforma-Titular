@@ -3,7 +3,9 @@ import {
   HermesTemplateCustomization,
   HermesCardFormat,
   HERMES_CARD_FORMATS,
+  AVAILABLE_FONTS,
 } from '../data/hermesOfficialTemplates';
+import { effectiveFontWeight } from '../utils/fonts';
 import { fetchImageViaProxy } from '../utils/imageExportHelper';
 import { useFitScale } from '../hooks/useFitScale';
 import { getLogoBox, getPanelBackground } from '../utils/cardStyle';
@@ -81,7 +83,13 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
     }
   };
 
-  const getTitleFontWeight = () => {
+  // Weights the font has no face for would be faux bold in the preview but not in the PNG export.
+  const renderWeight = (fontFamily: string | undefined, weight: string) =>
+    String(effectiveFontWeight(AVAILABLE_FONTS, fontFamily, Number(weight)));
+
+  const getTitleFontWeight = () => renderWeight(customization.fontFamily, getRequestedTitleFontWeight());
+
+  const getRequestedTitleFontWeight = () => {
     switch (customization.titleWeight) {
       case 'normal':
         return '400';
@@ -110,7 +118,10 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
     }
   };
 
-  const getSubtitleFontWeight = () => {
+  const getSubtitleFontWeight = () =>
+    renderWeight(customization.secondaryFontFamily || customization.fontFamily, getRequestedSubtitleFontWeight());
+
+  const getRequestedSubtitleFontWeight = () => {
     switch (customization.subtitleWeight) {
       case 'bold':
         return '700';
@@ -134,7 +145,9 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
     }
   };
 
-  const getCategoryFontWeight = () => {
+  const getCategoryFontWeight = () => renderWeight(customization.fontFamily, getRequestedCategoryFontWeight());
+
+  const getRequestedCategoryFontWeight = () => {
     switch (customization.categoryWeight) {
       case 'normal':
         return '500';

@@ -38,6 +38,9 @@ import {
   CATEGORY_STYLE_OPTIONS,
   COMPOSITION_POSITION_OPTIONS,
 } from '../data/hermesOfficialTemplates';
+import { groupFontsByCategory, pickAvailableWeight, rememberSavedFont } from '../utils/fonts';
+
+const FONT_GROUPS = groupFontsByCategory(AVAILABLE_FONTS);
 
 export interface HermesUnifiedEditorControlsProps {
   customization: HermesTemplateCustomization;
@@ -110,6 +113,24 @@ export const HermesUnifiedEditorControls: React.FC<HermesUnifiedEditorControlsPr
       ...customization,
       ...partial,
     });
+  };
+
+  // A saved font that is no longer offered keeps rendering and stays selectable for the whole session,
+  // even after picking a listed font.
+  const [savedFont, setSavedFont] = React.useState<string | null>(() =>
+    rememberSavedFont(AVAILABLE_FONTS, null, customization.fontFamily)
+  );
+  React.useEffect(() => {
+    setSavedFont((previous) => rememberSavedFont(AVAILABLE_FONTS, previous, customization.fontFamily));
+  }, [customization.fontFamily]);
+
+  // Weights the current font has a real face for; undefined for fonts outside the list (all enabled).
+  const fontWeights = AVAILABLE_FONTS.find((font) => font.id === customization.fontFamily)?.weights;
+  const shownTitleWeight = pickAvailableWeight(FONT_WEIGHT_OPTIONS, fontWeights, customization.titleWeight);
+  const selectFont = (fontFamily: string) => {
+    const weights = AVAILABLE_FONTS.find((font) => font.id === fontFamily)?.weights;
+    const titleWeight = pickAvailableWeight(FONT_WEIGHT_OPTIONS, weights, customization.titleWeight);
+    update({ fontFamily, titleWeight: titleWeight as HermesTemplateCustomization['titleWeight'] });
   };
 
   const tabs = [
@@ -512,24 +533,50 @@ export const HermesUnifiedEditorControls: React.FC<HermesUnifiedEditorControlsPr
             {/* TIPOGRAFÍA PRINCIPAL (TITULAR) */}
             <div className="bg-brand-navy/5 p-3 border border-brand-navy/15 rounded-lg space-y-2">
               <label className="block text-xs font-bold text-brand-navy">Fuente del Titular:</label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                {AVAILABLE_FONTS.map((font) => (
+              {savedFont && (
+                <div className="grid grid-cols-1 gap-1.5">
                   <button
-                    key={font.id}
-                    onClick={() => update({ fontFamily: font.id })}
+                    type="button"
+                    onClick={() => selectFont(savedFont)}
+                    aria-pressed={customization.fontFamily === savedFont}
                     className={`p-2 rounded-md border text-left transition-all ${
-                      customization.fontFamily === font.id
+                      customization.fontFamily === savedFont
                         ? 'bg-brand-primary text-brand-ink border-brand-primary-deep'
                         : 'bg-white text-brand-navy/80 border-brand-navy/15 hover:text-brand-ink'
                     }`}
                   >
-                    <div className="text-xs font-bold" style={{ fontFamily: font.id }}>
-                      {font.label.split('(')[0].trim()}
+                    <div className="text-xs font-bold" style={{ fontFamily: savedFont }}>
+                      Fuente guardada
                     </div>
-                    <div className="text-[9px] text-brand-navy/60 opacity-80">{font.label}</div>
+                    <div className="text-[9px] text-brand-navy/60 opacity-80">{savedFont}</div>
                   </button>
-                ))}
-              </div>
+                </div>
+              )}
+              {FONT_GROUPS.map((group) => (
+                <div key={group.category} className="space-y-1">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-brand-navy/60">{group.label}</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {group.fonts.map((font) => (
+                      <button
+                        key={font.id}
+                        type="button"
+                        onClick={() => selectFont(font.id)}
+                        aria-pressed={customization.fontFamily === font.id}
+                        className={`p-2 rounded-md border text-left transition-all ${
+                          customization.fontFamily === font.id
+                            ? 'bg-brand-primary text-brand-ink border-brand-primary-deep'
+                            : 'bg-white text-brand-navy/80 border-brand-navy/15 hover:text-brand-ink'
+                        }`}
+                      >
+                        <div className="text-xs font-bold" style={{ fontFamily: font.id }}>
+                          {font.label.split('(')[0].trim()}
+                        </div>
+                        <div className="text-[9px] text-brand-navy/60 opacity-80">{font.label}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
 
             {/* TAMAÑO DEL TITULAR */}
@@ -556,19 +603,28 @@ export const HermesUnifiedEditorControls: React.FC<HermesUnifiedEditorControlsPr
             <div className="bg-brand-navy/5 p-3 border border-brand-navy/15 rounded-lg space-y-2">
               <label className="block text-xs font-bold text-brand-navy">Grosor del Titular:</label>
               <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
-                {FONT_WEIGHT_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.id}
-                    onClick={() => update({ titleWeight: opt.id as any })}
-                    className={`py-1.5 text-center text-[11px] font-bold rounded-md border transition-all ${
-                      customization.titleWeight === opt.id
-                        ? 'bg-brand-primary text-brand-ink border-brand-primary-deep'
-                        : 'bg-white text-brand-navy/80 border-brand-navy/15 hover:text-brand-ink'
-                    }`}
-                  >
-                    {opt.label.split('(')[0]}
-                  </button>
-                ))}
+                {FONT_WEIGHT_OPTIONS.map((opt) => {
+                  const available = !fontWeights || fontWeights.includes(Number(opt.cssWeight));
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => update({ titleWeight: opt.id as any })}
+                      disabled={!available}
+                      title={available ? undefined : 'No disponible en esta fuente'}
+                      aria-pressed={shownTitleWeight === opt.id}
+                      className={`py-1.5 text-center text-[11px] font-bold rounded-md border transition-all ${
+                        shownTitleWeight === opt.id
+                          ? 'bg-brand-primary text-brand-ink border-brand-primary-deep'
+                          : available
+                          ? 'bg-white text-brand-navy/80 border-brand-navy/15 hover:text-brand-ink'
+                          : 'bg-white text-brand-navy/30 border-brand-navy/10 cursor-not-allowed'
+                      }`}
+                    >
+                      {opt.label.split('(')[0]}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
