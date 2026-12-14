@@ -70,7 +70,7 @@ function latinFace(family: string): string {
 }`;
 }
 
-const OFFERED_FAMILIES = AVAILABLE_FONTS.map((font) => (font.id.split(',')[0] || '').trim().replace(/^'|'$/g, ''));
+const OFFERED_FAMILIES = AVAILABLE_FONTS.map((font) => primaryFontFamily(font.id));
 
 test('embeds the face of every font offered in the selector when the card uses it', () => {
   const css = OFFERED_FAMILIES.map(latinFace).join('\n');

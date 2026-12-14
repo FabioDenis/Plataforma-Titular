@@ -1,4 +1,4 @@
-import type { FontCategory } from '../utils/fonts';
+import type { FontOption } from '../utils/fonts';
 
 export type HermesCardFormat = 'instagram-feed' | 'instagram-story' | 'facebook-feed' | 'square-post';
 
@@ -335,28 +335,29 @@ export const HERMES_OFFICIAL_TEMPLATES: HermesOfficialTemplate[] = [
   },
 ];
 
-// Every family here must be requested in the Google Fonts <link> of index.html (checked by src/utils/fonts.test.ts).
+// Every family here must be requested in the Google Fonts <link> of index.html, and `weights` must list exactly the
+// upright weights that link loads for it (both checked by src/utils/fonts.test.ts).
 // The ids are stored in saved customizations: never change an existing id string.
-export const AVAILABLE_FONTS: { id: string; label: string; category: FontCategory }[] = [
-  { id: "'Montserrat', sans-serif", label: 'Montserrat (Moderna, Geométrica)', category: 'sans' },
-  { id: "'Inter', sans-serif", label: 'Inter (Neogrotesca, Neutra)', category: 'sans' },
-  { id: "'Poppins', sans-serif", label: 'Poppins (Amigable, Redondeada)', category: 'sans' },
-  { id: "'Merriweather', serif", label: 'Merriweather (Prensa Clásica, Serif)', category: 'serif' },
-  { id: "'Playfair Display', serif", label: 'Playfair Display (Editorial Premium)', category: 'serif' },
-  { id: "'Roboto Slab', serif", label: 'Roboto Slab (Sólida, Periodística)', category: 'serif' },
-  { id: "'Archivo', sans-serif", label: 'Archivo (Grotesca, Compacta)', category: 'sans' },
-  { id: "'DM Sans', sans-serif", label: 'DM Sans (Limpia, Contemporánea)', category: 'sans' },
-  { id: "'Manrope', sans-serif", label: 'Manrope (Moderna, Técnica)', category: 'sans' },
-  { id: "'Instrument Sans', sans-serif", label: 'Instrument Sans (Precisa, Actual)', category: 'sans' },
-  { id: "'Lato', sans-serif", label: 'Lato (Cálida, Legible)', category: 'sans' },
-  { id: "'Roboto', sans-serif", label: 'Roboto (Neutra, Versátil)', category: 'sans' },
-  { id: "'Raleway', sans-serif", label: 'Raleway (Elegante, Fina)', category: 'sans' },
-  { id: "'Lora', serif", label: 'Lora (Editorial, Cálida)', category: 'serif' },
-  { id: "'Libre Baskerville', serif", label: 'Libre Baskerville (Clásica, Libro)', category: 'serif' },
-  { id: "'Source Serif 4', serif", label: 'Source Serif 4 (Editorial, Sobria)', category: 'serif' },
-  { id: "'Anton', sans-serif", label: 'Anton (Impacto, Condensada)', category: 'display' },
-  { id: "'Bebas Neue', sans-serif", label: 'Bebas Neue (Titular, Mayúsculas)', category: 'display' },
-  { id: "'Oswald', sans-serif", label: 'Oswald (Condensada, Fuerte)', category: 'display' },
+export const AVAILABLE_FONTS: FontOption[] = [
+  { id: "'Montserrat', sans-serif", label: 'Montserrat (Moderna, Geométrica)', category: 'sans', weights: [400, 500, 600, 700, 800, 900] },
+  { id: "'Inter', sans-serif", label: 'Inter (Neogrotesca, Neutra)', category: 'sans', weights: [300, 400, 500, 600, 700, 800, 900] },
+  { id: "'Poppins', sans-serif", label: 'Poppins (Amigable, Redondeada)', category: 'sans', weights: [300, 400, 500, 600, 700, 800, 900] },
+  { id: "'Merriweather', serif", label: 'Merriweather (Prensa Clásica, Serif)', category: 'serif', weights: [300, 400, 700, 900] },
+  { id: "'Playfair Display', serif", label: 'Playfair Display (Editorial Premium)', category: 'serif', weights: [400, 500, 600, 700, 800, 900] },
+  { id: "'Roboto Slab', serif", label: 'Roboto Slab (Sólida, Periodística)', category: 'serif', weights: [400, 500, 600, 700, 800, 900] },
+  { id: "'Archivo', sans-serif", label: 'Archivo (Grotesca, Compacta)', category: 'sans', weights: [400, 500, 600, 700, 800, 900] },
+  { id: "'DM Sans', sans-serif", label: 'DM Sans (Limpia, Contemporánea)', category: 'sans', weights: [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000] },
+  { id: "'Manrope', sans-serif", label: 'Manrope (Moderna, Técnica)', category: 'sans', weights: [300, 400, 500, 600, 700, 800] },
+  { id: "'Instrument Sans', sans-serif", label: 'Instrument Sans (Precisa, Actual)', category: 'sans', weights: [400, 500, 600, 700] },
+  { id: "'Lato', sans-serif", label: 'Lato (Cálida, Legible)', category: 'sans', weights: [300, 400, 700, 900] },
+  { id: "'Roboto', sans-serif", label: 'Roboto (Neutra, Versátil)', category: 'sans', weights: [300, 400, 500, 700, 900] },
+  { id: "'Raleway', sans-serif", label: 'Raleway (Elegante, Fina)', category: 'sans', weights: [400, 500, 600, 700, 800, 900] },
+  { id: "'Lora', serif", label: 'Lora (Editorial, Cálida)', category: 'serif', weights: [400, 500, 600, 700] },
+  { id: "'Libre Baskerville', serif", label: 'Libre Baskerville (Clásica, Libro)', category: 'serif', weights: [400, 700] },
+  { id: "'Source Serif 4', serif", label: 'Source Serif 4 (Editorial, Sobria)', category: 'serif', weights: [400, 500, 600, 700, 800, 900] },
+  { id: "'Anton', sans-serif", label: 'Anton (Impacto, Condensada)', category: 'display', weights: [400] },
+  { id: "'Bebas Neue', sans-serif", label: 'Bebas Neue (Titular, Mayúsculas)', category: 'display', weights: [400] },
+  { id: "'Oswald', sans-serif", label: 'Oswald (Condensada, Fuerte)', category: 'display', weights: [400, 500, 600, 700] },
 ];
 
 export const FONT_WEIGHT_OPTIONS = [
