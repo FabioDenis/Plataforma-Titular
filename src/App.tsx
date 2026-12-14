@@ -3,7 +3,8 @@ import { Header } from './components/Header';
 import { UrlForm } from './components/UrlForm';
 import { ExtractedArticleCard } from './components/ExtractedArticleCard';
 import { VisualCardPreview } from './components/VisualCardPreview';
-import { CaptionsTabs } from './components/CaptionsTabs';
+import { CaptionsTabs, LongCaptionsResult } from './components/CaptionsTabs';
+import { mergeLongCaptions } from './utils/captionLengths';
 import { HashtagsAndMetadata } from './components/HashtagsAndMetadata';
 import { HistoryDrawer } from './components/HistoryDrawer';
 import { BrandingModal } from './components/BrandingModal';
@@ -46,6 +47,8 @@ function MainAppContent() {
 
   const [currentArticle, setCurrentArticle] = useState<NewsArticleData | null>(null);
   const [currentPosts, setCurrentPosts] = useState<SocialPostsOutput | null>(null);
+  // History entry shown on screen, so on-demand additions (long captions) are saved into it.
+  const [currentHistoryItem, setCurrentHistoryItem] = useState<GeneratedNewsResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -127,6 +130,7 @@ function MainAppContent() {
         },
       };
 
+      setCurrentHistoryItem(newResult);
       persist(workspace.addHistoryItem(newResult, true), 'No se pudo guardar la noticia en el historial del medio.');
     } catch (err: any) {
       console.error('Processing error:', err);
@@ -193,6 +197,7 @@ function MainAppContent() {
         },
       };
 
+      setCurrentHistoryItem(newResult);
       persist(workspace.addHistoryItem(newResult), 'No se pudo guardar la noticia en el historial del medio.');
     } catch (err: any) {
       console.error('Processing text error:', err);
@@ -210,7 +215,42 @@ function MainAppContent() {
   const handleSelectHistoryItem = (item: GeneratedNewsResult) => {
     setCurrentArticle(item.article);
     setCurrentPosts(item.posts);
+    setCurrentHistoryItem(item);
     setActiveView('generator');
+  };
+
+  // Long captions are generated only when the user asks for them; they do not consume a publication.
+  const handleRequestLongCaptions = async (): Promise<LongCaptionsResult> => {
+    if (!currentArticle) throw new Error('No hay una noticia cargada.');
+    const historyItem = currentHistoryItem;
+    const res = await authFetch('/api/generate-caption-long', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': crypto.randomUUID() },
+      body: JSON.stringify({ article: currentArticle, identity: activeIdentity }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || 'No se pudo generar la versión larga. Intentá nuevamente.');
+    }
+    const instagramLong = data?.instagram?.long;
+    const facebookLong = data?.facebook?.long;
+    if (typeof instagramLong !== 'string' || typeof facebookLong !== 'string') {
+      throw new Error('No se pudo generar la versión larga. Intentá nuevamente.');
+    }
+    const result: LongCaptionsResult = { instagram: { long: instagramLong }, facebook: { long: facebookLong } };
+
+    // Save the long texts into the history entry they were generated for, writing only those fields so a
+    // concurrent change to the entry is kept.
+    if (historyItem?.posts.captionLengths) {
+      setCurrentHistoryItem((current) =>
+        current?.id === historyItem.id ? { ...current, posts: mergeLongCaptions(current.posts, result) } : current
+      );
+      persist(
+        workspace.saveLongCaptions(historyItem.id, historyItem.posts, result),
+        'No se pudo guardar la versión larga en el historial del medio.'
+      );
+    }
+    return result;
   };
 
   const handleClearHistory = () => {
@@ -318,7 +358,11 @@ function MainAppContent() {
                 />
 
                 {/* Social Captions Tabs */}
-                <CaptionsTabs posts={currentPosts} callToAction={activeIdentity.editorial?.callToAction} />
+                <CaptionsTabs
+                  posts={currentPosts}
+                  callToAction={activeIdentity.editorial?.callToAction}
+                  onRequestLongCaptions={handleRequestLongCaptions}
+                />
 
                 {/* Hashtags, Keywords & Article Metadata */}
                 <HashtagsAndMetadata posts={currentPosts} article={currentArticle} />

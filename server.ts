@@ -76,6 +76,16 @@ import { isPublicHttpUrl, safeFetch, SafeFetch, SafeFetchError } from './server/
 import { createRateLimiter } from './server/rate-limit';
 import { resolveImageContentType } from './server/image-type';
 import { normalizeHashtags } from './server/hashtags';
+import {
+  buildLongCaptionRequestConfig,
+  CAPTION_LONG_COMMERCIAL,
+  hasArticleText,
+  JOURNALISTIC_RULES,
+  LONG_CAPTION_INPUT_ERROR_MESSAGES,
+  longCaptionInputError,
+  normalizeCaptionLengths,
+  normalizeLongCaptions,
+} from './server/caption-lengths';
 
 // Safe resolution for __dirname in both CJS bundle and ESM environments
 const getCurrentDir = (): string => {
@@ -173,6 +183,7 @@ export async function createApp(dependencies: ServerTestDependencies = {}) {
   };
   const extractRateLimit = rateLimitPerUser('EXTRACT_RATE_LIMIT_PER_MINUTE', 30);
   const proxyImageRateLimit = rateLimitPerUser('PROXY_IMAGE_RATE_LIMIT_PER_MINUTE', 120);
+  const captionLongRateLimit = rateLimitPerUser('CAPTION_LONG_RATE_LIMIT_PER_MINUTE', 20);
   app.use(express.json({ limit: '30mb' }));
 
   // Cloud Run container health probe (no auth, no external service calls)
@@ -1859,15 +1870,7 @@ Estilo de Hashtags: ${editorialDNA?.hashtagStyle || 'Directos'}
 Llamado a la Acción (CTA): ${editorialDNA?.callToAction || '(sin definir)'}
 ` : ''}
 
-REGLAS STRICTAS DE PERIODISMO Y EDICIÓN:
-1. NUNCA inventes información que no esté en el texto proporcionado.
-2. NUNCA cambies cifras, porcentajes o montos financieros.
-3. NUNCA modifiques fechas ni nombres propios de personas o instituciones.
-4. NUNCA agregues contexto externo o suposiciones que no existan en el texto fuente.
-5. NUNCA emitas opiniones personales, valoraciones ideológicas o juicios de valor.
-6. NUNCA uses clickbait ni lenguaje sensacionalista o exagerado.
-7. Mantén un tono strictly alineado con la voz periodística de la organización.
-8. Prioriza siempre el dato o acontecimiento principal (la "pirámide invertida").
+${JOURNALISTIC_RULES}
 
 REGLAS DE FORMATO Y CONTENIDO:
 • "feed.headline": Titular para la placa oficial. Máximo 60 caracteres contando espacios (entre 6 y 9 palabras). Debe ser una idea completa: nunca termines en conjunción, preposición ni puntos suspensivos. Si no entra, reformúlalo más corto en lugar de cortarlo.
@@ -1877,6 +1880,7 @@ REGLAS DE FORMATO Y CONTENIDO:
 • "instagram.caption": Redactado con el tono "${editorialDNA?.tone || 'Periodístico'}".
 • "facebook.caption": Más desarrollado e informativo.
 • "linkedin.caption": Tono profesional.
+• "captionLengths.instagram.short" y "captionLengths.facebook.short": versión CORTA del caption de cada red: 1 o 2 oraciones con el dato principal, de hasta 280 caracteres aproximadamente, con el mismo tono y uso de emojis que el caption de esa red${editorialDNA?.callToAction ? ` y finalizando también con el llamado a la acción exacto: "${editorialDNA.callToAction}"` : ''}. "instagram.caption" y "facebook.caption" siguen siendo la versión principal.
 ${editorialDNA?.callToAction ? `• CIERRE OBLIGATORIO DE CAPTION: todos los captions (Instagram, Facebook, LinkedIn) DEBEN finalizar con el llamado a la acción exacto: "${editorialDNA.callToAction}".` : ''}
 • "hashtags": Generar entre 3 y 6 hashtags directamente relevantes. Cada elemento del arreglo es UN solo hashtag (ej: "#Encarnación"), sin espacios, de máximo 25 caracteres. Nunca unir varios temas en un mismo hashtag.
 • "keywords": Extraer 4 a 8 palabras clave.
@@ -1957,6 +1961,26 @@ ${article.content}
             identityMatchScore: { type: Type.NUMBER },
             appliedTemplateName: { type: Type.STRING },
             suggested_template: { type: Type.STRING },
+            captionLengths: {
+              type: Type.OBJECT,
+              properties: {
+                instagram: {
+                  type: Type.OBJECT,
+                  properties: {
+                    short: { type: Type.STRING },
+                  },
+                  required: ['short'],
+                },
+                facebook: {
+                  type: Type.OBJECT,
+                  properties: {
+                    short: { type: Type.STRING },
+                  },
+                  required: ['short'],
+                },
+              },
+              required: ['instagram', 'facebook'],
+            },
           },
           required: [
             'feed',
@@ -1971,6 +1995,7 @@ ${article.content}
             'identityMatchScore',
             'appliedTemplateName',
             'suggested_template',
+            'captionLengths',
           ],
         };
 
@@ -1983,7 +2008,7 @@ ${article.content}
           },
           transform: (response) => {
             const posts = JSON.parse(response.text?.trim() || '');
-            return { ...posts, hashtags: normalizeHashtags(posts?.hashtags) };
+            return normalizeCaptionLengths({ ...posts, hashtags: normalizeHashtags(posts?.hashtags) });
           },
         });
 
@@ -1994,6 +2019,31 @@ ${article.content}
         });
       } catch (err: any) {
         return sendAiError(res, err, 'Error al generar publicaciones con IA.');
+      }
+    });
+
+    // API Route: on-demand long Instagram and Facebook captions (does not consume a publication)
+    app.post('/api/generate-caption-long', verifyAuth as any, captionLongRateLimit as any, async (req: AuthenticatedRequest, res) => {
+      const { article, identity } = req.body || {};
+      if (!hasArticleText(article)) {
+        return res.status(400).json({ code: 'INVALID_ARTICLE', error: 'Datos de la noticia incompletos.' });
+      }
+      // This call does not consume a publication, so bound its whole prompt input: the same source-text cap as
+      // /api/extract plus a per-field cap on every other interpolated string.
+      const inputError = longCaptionInputError(article, identity, getOptionalNumberEnv('MAX_ARTICLE_INPUT_CHARS', 60000));
+      if (inputError) {
+        return res.status(400).json({ code: inputError, error: LONG_CAPTION_INPUT_ERROR_MESSAGES[inputError] });
+      }
+      try {
+        const generation = await runTrackedGeminiOperation({
+          user: req.user!, operation: 'generate-caption-long', commercial: CAPTION_LONG_COMMERCIAL,
+          idempotencyKey: req.header('Idempotency-Key'),
+          requestConfig: buildLongCaptionRequestConfig(article, identity),
+          transform: (response) => normalizeLongCaptions(JSON.parse(response.text?.trim() || '')),
+        });
+        return res.json({ ...generation.result, generationId: generation.generationId });
+      } catch (err: any) {
+        return sendAiError(res, err, 'No se pudo generar la versión larga del texto.');
       }
     });
 

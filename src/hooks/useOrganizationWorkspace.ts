@@ -10,12 +10,14 @@ import {
   query,
   runTransaction,
   setDoc,
+  updateDoc,
   writeBatch,
 } from 'firebase/firestore';
 import { getClientDb } from '../lib/firebase';
 import { useOrganization } from '../context/OrganizationContext';
 import { DEFAULT_IDENTITY } from '../data/sampleIdentities';
-import { GeneratedNewsResult, OrganizationIdentity, OutletBranding } from '../types';
+import { GeneratedNewsResult, OrganizationIdentity, OutletBranding, SocialPostsOutput } from '../types';
+import { buildLongCaptionsUpdate, LongCaptionsResult } from '../utils/captionLengths';
 
 const HISTORY_LIMIT = 50;
 // Firestore allows at most 500 writes per batch.
@@ -59,6 +61,7 @@ export interface OrganizationWorkspace {
   setActiveIdentityId: (id: string) => Promise<void>;
   saveBranding: (branding: OutletBranding) => Promise<void>;
   addHistoryItem: (item: GeneratedNewsResult, replaceSameUrl?: boolean) => Promise<void>;
+  saveLongCaptions: (historyId: string, posts: SocialPostsOutput, longs: LongCaptionsResult) => Promise<void>;
   deleteHistoryItem: (id: string) => Promise<void>;
   clearHistory: () => Promise<void>;
 }
@@ -188,6 +191,22 @@ export function useOrganizationWorkspace(): OrganizationWorkspace {
     [requireOrgId, history]
   );
 
+  /**
+   * Stores the on-demand long captions in a history entry by updating only their dotted field paths, so a
+   * concurrent change to the rest of the entry is never overwritten. Only networks with lengths in `posts` (the
+   * generation the texts were requested for) are written: a network without lengths has no selector and needs no
+   * long. Fails if the entry was deleted meanwhile instead of recreating it.
+   */
+  const saveLongCaptions = useCallback(
+    async (historyId: string, posts: SocialPostsOutput, longs: LongCaptionsResult) => {
+      const id = requireOrgId();
+      const update = buildLongCaptionsUpdate(posts, longs);
+      if (Object.keys(update).length === 0) return;
+      await updateDoc(doc(getClientDb(), 'organizations', id, 'history', historyId), update);
+    },
+    [requireOrgId]
+  );
+
   const deleteHistoryItem = useCallback(
     async (historyId: string) => {
       const id = requireOrgId();
@@ -228,6 +247,7 @@ export function useOrganizationWorkspace(): OrganizationWorkspace {
     setActiveIdentityId,
     saveBranding,
     addHistoryItem,
+    saveLongCaptions,
     deleteHistoryItem,
     clearHistory,
   };

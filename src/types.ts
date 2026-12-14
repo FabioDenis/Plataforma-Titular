@@ -197,6 +197,17 @@ export interface SocialPostsOutput {
   identityMatchScore?: number;
   appliedTemplateName?: string;
   suggested_template?: string;
+  /** Caption variants per network; absent in older generations. `medium` is the same text as `caption`. */
+  captionLengths?: {
+    instagram?: CaptionLengthVariants;
+    facebook?: CaptionLengthVariants;
+  };
+}
+
+export interface CaptionLengthVariants {
+  short?: string;
+  medium?: string;
+  long?: string;
 }
 
 export interface OutletBranding {
