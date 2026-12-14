@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { primaryFontFamily, selectFontFaces, extractFontUrls } from './fontEmbed';
 import { AVAILABLE_FONTS } from '../data/hermesOfficialTemplates';
+import { websiteLinkStyle } from './websiteLinkStyle';
 
 const GOOGLE_CSS = `
 /* cyrillic */
@@ -99,4 +100,17 @@ test('embeds new families with spaces and digits in the name', () => {
 test('extracts every font file url of a face', () => {
   const [face] = selectFontFaces(GOOGLE_CSS, new Set(['inter']));
   assert.deepEqual(extractFontUrls(face), ['https://fonts.gstatic.com/s/inter/latin.woff2']);
+});
+
+test('embeds the link font: the footer link renders its font inline, which the export reads from computed styles', () => {
+  const css = OFFERED_FAMILIES.map(latinFace).join('\n');
+  for (const font of AVAILABLE_FONTS) {
+    const { fontFamily } = websiteLinkStyle({ websiteFontFamily: font.id }).style;
+    assert.equal(fontFamily, font.id);
+    // Headline in another family: the link family must still be embedded next to it.
+    const headline = primaryFontFamily(font.id === AVAILABLE_FONTS[0].id ? AVAILABLE_FONTS[1].id : AVAILABLE_FONTS[0].id);
+    const faces = selectFontFaces(css, new Set([headline, primaryFontFamily(fontFamily!)]));
+    assert.equal(faces.length, 2, font.id);
+    assert.ok(faces.some((face) => face.includes(`font-family: '${primaryFontFamily(font.id)}'`)), font.id);
+  }
 });

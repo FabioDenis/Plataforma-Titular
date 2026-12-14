@@ -19,6 +19,7 @@ import {
   MoveHorizontal,
   MoveVertical,
   Smartphone,
+  ChevronDown,
 } from 'lucide-react';
 import {
   HermesTemplateCustomization,
@@ -38,9 +39,31 @@ import {
   CATEGORY_STYLE_OPTIONS,
   COMPOSITION_POSITION_OPTIONS,
 } from '../data/hermesOfficialTemplates';
-import { groupFontsByCategory, pickAvailableWeight, rememberSavedFont } from '../utils/fonts';
+import { groupFontsByCategory, matchFontWeight, pickAvailableWeight, rememberSavedFont } from '../utils/fonts';
+import {
+  WEBSITE_LINK_DEFAULTS,
+  WEBSITE_LINK_WEIGHTS,
+  WEBSITE_SIZE_RANGE,
+  validWebsiteColor,
+  validWebsiteFont,
+  validWebsiteSize,
+  validWebsiteWeight,
+  withWebsiteLinkField,
+  withoutWebsiteLinkFields,
+  type WebsiteLinkFields,
+} from '../utils/websiteLinkStyle';
 
 const FONT_GROUPS = groupFontsByCategory(AVAILABLE_FONTS);
+
+const WEBSITE_WEIGHT_LABELS: Record<number, string> = {
+  300: 'Light',
+  400: 'Regular',
+  500: 'Medium',
+  600: 'Semibold',
+  700: 'Bold',
+  800: 'Extrabold',
+  900: 'Black',
+};
 
 export interface HermesUnifiedEditorControlsProps {
   customization: HermesTemplateCustomization;
@@ -131,6 +154,37 @@ export const HermesUnifiedEditorControls: React.FC<HermesUnifiedEditorControlsPr
     const weights = AVAILABLE_FONTS.find((font) => font.id === fontFamily)?.weights;
     const titleWeight = pickAvailableWeight(FONT_WEIGHT_OPTIONS, weights, customization.titleWeight);
     update({ fontFamily, titleWeight: titleWeight as HermesTemplateCustomization['titleWeight'] });
+  };
+
+  // Link del medio (footer): optional fields, collapsed under "Más opciones".
+  const [showWebsiteOptions, setShowWebsiteOptions] = React.useState(false);
+  const setWebsiteField = <K extends keyof WebsiteLinkFields>(key: K, value: WebsiteLinkFields[K]) =>
+    onChangeCustomization(withWebsiteLinkField(customization, key, value));
+  const websiteFont = validWebsiteFont(AVAILABLE_FONTS, customization.websiteFontFamily);
+  const websiteFontWeights = AVAILABLE_FONTS.find((font) => font.id === websiteFont)?.weights;
+  const websiteSize = validWebsiteSize(customization.websiteSize) ?? WEBSITE_LINK_DEFAULTS.sizePx;
+  const requestedWebsiteWeight = validWebsiteWeight(customization.websiteWeight) ?? WEBSITE_LINK_DEFAULTS.weight;
+  const websiteWeightOptions = WEBSITE_LINK_WEIGHTS.filter((w) => !websiteFontWeights || websiteFontWeights.includes(w));
+  const shownWebsiteWeight = websiteWeightOptions.includes(requestedWebsiteWeight)
+    ? requestedWebsiteWeight
+    : matchFontWeight(websiteWeightOptions, requestedWebsiteWeight);
+  const websiteColor = validWebsiteColor(customization.websiteColor);
+  const hasWebsiteFields =
+    customization.websiteFontFamily !== undefined ||
+    customization.websiteSize !== undefined ||
+    customization.websiteWeight !== undefined ||
+    customization.websiteUppercase !== undefined ||
+    customization.websiteColor !== undefined;
+  const selectWebsiteFont = (fontFamily: string) => {
+    let next = withWebsiteLinkField(customization, 'websiteFontFamily', fontFamily || undefined);
+    // Like the headline: a chosen weight the new font lacks moves to the face the browser would use.
+    const weights = AVAILABLE_FONTS.find((font) => font.id === fontFamily)?.weights;
+    const chosen = validWebsiteWeight(customization.websiteWeight);
+    if (weights && chosen !== undefined && !weights.includes(chosen)) {
+      const usable = WEBSITE_LINK_WEIGHTS.filter((w) => weights.includes(w));
+      if (usable.length > 0) next = withWebsiteLinkField(next, 'websiteWeight', matchFontWeight(usable, chosen));
+    }
+    onChangeCustomization(next);
   };
 
   const tabs = [
@@ -667,6 +721,141 @@ export const HermesUnifiedEditorControls: React.FC<HermesUnifiedEditorControlsPr
                   ))}
                 </div>
               </div>
+            </div>
+
+            {/* MÁS OPCIONES: LINK DEL MEDIO (plegado por defecto) */}
+            <div className="bg-brand-navy/5 border border-brand-navy/15 rounded-lg">
+              <button
+                type="button"
+                onClick={() => setShowWebsiteOptions((open) => !open)}
+                aria-expanded={showWebsiteOptions}
+                className="w-full flex items-center justify-between p-3 text-xs font-bold text-brand-navy cursor-pointer"
+              >
+                <span>Más opciones: Link del medio</span>
+                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showWebsiteOptions ? 'rotate-180' : ''}`} />
+              </button>
+
+              {showWebsiteOptions && (
+                <div className="px-3 pb-3 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <p className="text-[10.5px] text-brand-navy/60">Texto del sitio web en el pie de la placa.</p>
+                    <button
+                      type="button"
+                      onClick={() => onChangeCustomization(withoutWebsiteLinkFields(customization))}
+                      disabled={!hasWebsiteFields}
+                      className="flex items-center gap-1 text-[11px] font-bold text-brand-navy/60 hover:text-brand-ink cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      <span>Restablecer</span>
+                    </button>
+                  </div>
+
+                  {/* Fuente */}
+                  <div className="space-y-1.5">
+                    <label htmlFor="website-font" className="block text-[11px] font-bold text-brand-navy/60">
+                      Fuente del link:
+                    </label>
+                    <select
+                      id="website-font"
+                      value={websiteFont ?? ''}
+                      onChange={(e) => selectWebsiteFont(e.target.value)}
+                      className="w-full rounded-md border border-brand-navy/15 bg-white px-2.5 py-1.5 text-xs text-brand-ink"
+                    >
+                      <option value="">Monoespaciada (como hoy)</option>
+                      {FONT_GROUPS.map((group) => (
+                        <optgroup key={group.category} label={group.label}>
+                          {group.fonts.map((font) => (
+                            <option key={font.id} value={font.id}>
+                              {font.label.split('(')[0].trim()}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Tamaño */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px] font-bold text-brand-navy/60">
+                      <span>Tamaño del link:</span>
+                      <span className="font-mono text-brand-primary-deep">{websiteSize}px</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={WEBSITE_SIZE_RANGE.min}
+                      max={WEBSITE_SIZE_RANGE.max}
+                      step={WEBSITE_SIZE_RANGE.step}
+                      value={websiteSize}
+                      onChange={(e) => setWebsiteField('websiteSize', Number(e.target.value))}
+                      aria-label="Tamaño del link"
+                      className="w-full h-1.5 bg-brand-navy/10 rounded-full accent-brand-primary cursor-pointer"
+                    />
+                  </div>
+
+                  {/* Grosor */}
+                  <div className="space-y-1.5">
+                    <span className="block text-[11px] font-bold text-brand-navy/60">Grosor del link:</span>
+                    <div className="grid grid-cols-4 gap-1">
+                      {WEBSITE_LINK_WEIGHTS.map((weight) => {
+                        const available = !websiteFontWeights || websiteFontWeights.includes(weight);
+                        return (
+                          <button
+                            key={weight}
+                            type="button"
+                            onClick={() => setWebsiteField('websiteWeight', weight)}
+                            disabled={!available}
+                            title={available ? `${WEBSITE_WEIGHT_LABELS[weight]} (${weight})` : 'No disponible en esta fuente'}
+                            aria-pressed={shownWebsiteWeight === weight}
+                            className={`py-1 text-center text-[10px] font-bold rounded-md border transition-all ${
+                              shownWebsiteWeight === weight
+                                ? 'bg-brand-primary text-brand-ink border-brand-primary-deep'
+                                : available
+                                ? 'bg-white text-brand-navy/80 border-brand-navy/15 hover:text-brand-ink'
+                                : 'bg-white text-brand-navy/30 border-brand-navy/10 cursor-not-allowed'
+                            }`}
+                          >
+                            {WEBSITE_WEIGHT_LABELS[weight]}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Mayúsculas */}
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={customization.websiteUppercase !== false}
+                      onChange={(e) => setWebsiteField('websiteUppercase', e.target.checked ? undefined : false)}
+                      className="h-4 w-4 rounded-md border-brand-navy/15 bg-white text-brand-primary focus:ring-0"
+                    />
+                    <span className="text-[11px] font-bold text-brand-navy/80">Todo en mayúsculas</span>
+                  </label>
+
+                  {/* Color */}
+                  <div className="space-y-1.5">
+                    <span className="block text-[11px] font-bold text-brand-navy/60">
+                      Color del link{websiteColor ? ':' : ' (por defecto, blanco al 90%):'}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={websiteColor && websiteColor.length === 7 ? websiteColor : WEBSITE_LINK_DEFAULTS.color}
+                        onChange={(e) => setWebsiteField('websiteColor', e.target.value)}
+                        aria-label="Color del link"
+                        className="h-7 w-8 rounded-md bg-transparent cursor-pointer border border-brand-navy/15"
+                      />
+                      <input
+                        type="text"
+                        value={customization.websiteColor ?? ''}
+                        placeholder={WEBSITE_LINK_DEFAULTS.color}
+                        onChange={(e) => setWebsiteField('websiteColor', e.target.value || undefined)}
+                        className="w-full rounded-md border border-brand-navy/15 bg-white px-2 py-1 text-xs text-brand-ink font-mono"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
