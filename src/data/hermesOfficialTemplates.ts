@@ -94,6 +94,14 @@ export interface HermesTemplateCustomization {
   titleWeight: 'normal' | 'semibold' | 'bold' | 'extrabold' | 'black';
   titleAlign: 'left' | 'center' | 'right';
 
+  // Link del medio (websiteText del pie). Opcionales: sin valor se ve como siempre
+  // (monoespaciada 9.5px, peso 500, mayúsculas, blanco al 90%). Ver src/utils/websiteLinkStyle.ts.
+  websiteFontFamily?: string; // id de AVAILABLE_FONTS
+  websiteSize?: number; // 7 - 16px
+  websiteWeight?: number; // 300 - 900
+  websiteUppercase?: boolean; // por defecto true
+  websiteColor?: string; // hex
+
   // Contenido: Categoría / Sección
   showCategory: boolean;
   categorySize: 'small' | 'medium' | 'large';

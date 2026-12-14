@@ -10,6 +10,7 @@ import { fetchImageViaProxy } from '../utils/imageExportHelper';
 import { useFitScale } from '../hooks/useFitScale';
 import { getLogoBox, getPanelBackground } from '../utils/cardStyle';
 import { clampPan, computeImageFrame, panDeltaFromPixels } from '../utils/imageFraming';
+import { websiteLinkStyle } from '../utils/websiteLinkStyle';
 
 export interface HermesCardCanvasProps {
   customization: HermesTemplateCustomization;
@@ -163,6 +164,8 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
 
   const logoBox = getLogoBox(customization.logoSize);
   const footerLogoBox = getLogoBox(customization.logoSize, 0.6);
+  // No link field set = no inline override: the link keeps today's classes exactly.
+  const websiteLink = websiteLinkStyle(customization);
 
   // Overlay background CSS generator
   const getOverlayBackground = () => {
@@ -626,7 +629,7 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
                 className="h-1.5 w-1.5 rounded-none shrink-0"
                 style={{ backgroundColor: customization.primaryColor }}
               />
-              <span className="font-mono text-[9.5px] tracking-wide uppercase">
+              <span className={websiteLink.className} style={websiteLink.style}>
                 {websiteText || 'TUMEDIO.COM'}
               </span>
             </div>
