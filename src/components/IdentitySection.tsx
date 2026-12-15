@@ -21,6 +21,29 @@ import {
 } from '../types';
 import { useOrganization } from '../hooks/useOrganization';
 import { HermesTemplatesGallery } from './HermesTemplatesGallery';
+import { SocialIcon } from './SocialIcons';
+import {
+  normalizeSocialHandle,
+  rawSocialHandle,
+  withSocialHandle,
+  type IdentitySocialNetwork,
+  type SocialNetwork,
+} from '../utils/socialHandles';
+
+const SOCIAL_INPUTS: { network: IdentitySocialNetwork; label: string; placeholder: string }[] = [
+  { network: 'facebook', label: 'Página de Facebook', placeholder: '@tumedio o facebook.com/tumedio' },
+  { network: 'x', label: 'Usuario de X (Twitter)', placeholder: '@tumedio' },
+  { network: 'tiktok', label: 'Usuario de TikTok', placeholder: '@tumedio' },
+  { network: 'youtube', label: 'Canal de YouTube', placeholder: '@tumedio o link del canal' },
+  { network: 'whatsapp', label: 'WhatsApp (número o canal)', placeholder: '+54 9 11 1234-5678 o link del canal' },
+];
+
+/** How a handle will read on the card, shown only when it differs from what was typed. */
+const SocialPreviewHint: React.FC<{ network: SocialNetwork; value: string }> = ({ network, value }) => {
+  const shown = normalizeSocialHandle(network, value);
+  if (!shown || shown === value.trim()) return null;
+  return <p className="mt-1 text-[10.5px] text-brand-navy/60">En la placa: {shown}</p>;
+};
 
 interface IdentitySectionProps {
   currentIdentity?: OrganizationIdentity;
@@ -296,7 +319,44 @@ export const IdentitySection: React.FC<IdentitySectionProps> = ({
                   className="w-full rounded-md border border-brand-navy/20 bg-brand-navy/5 pl-8 pr-3 py-2 text-brand-ink font-normal focus:border-brand-primary focus:outline-none"
                 />
               </div>
+              <SocialPreviewHint network="instagram" value={currentIdentity.instagramHandle || ''} />
             </div>
+          </div>
+
+          {/* OTHER SOCIAL ACCOUNTS (optional; shown on the card only when turned on in the editor) */}
+          <div className="pt-3 border-t border-brand-navy/10">
+            <h4 className="text-xs font-semibold text-brand-ink">Redes sociales del medio</h4>
+            <p className="text-xs text-brand-navy/60 mt-0.5 font-normal">
+              Opcionales. Podés pegar el link del perfil. Se muestran en el pie de la placa si lo activás en el editor
+              (Tipografía › Más opciones: Redes en la placa).
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+            {SOCIAL_INPUTS.map(({ network, label, placeholder }) => {
+              const value = rawSocialHandle(currentIdentity, network);
+              return (
+                <div key={network}>
+                  <label htmlFor={`identity-social-${network}`} className="block text-brand-navy/80 font-medium mb-1">
+                    {label}:
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-2.5 top-2.5 text-[11px] text-brand-navy/50">
+                      <SocialIcon network={network} />
+                    </span>
+                    <input
+                      id={`identity-social-${network}`}
+                      type="text"
+                      value={value}
+                      onChange={(e) => onUpdateIdentity(withSocialHandle(currentIdentity, network, e.target.value))}
+                      placeholder={placeholder}
+                      className="w-full rounded-md border border-brand-navy/20 bg-brand-navy/5 pl-8 pr-3 py-2 text-brand-ink font-normal focus:border-brand-primary focus:outline-none"
+                    />
+                  </div>
+                  <SocialPreviewHint network={network} value={value} />
+                </div>
+              );
+            })}
           </div>
         </div>
       )}

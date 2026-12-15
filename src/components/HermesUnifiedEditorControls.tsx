@@ -101,7 +101,28 @@ import {
   type GraphicElementFields,
 } from '../utils/graphicElements';
 
+import {
+  SOCIAL_DEFAULTS,
+  SOCIAL_NETWORK_LABELS,
+  SOCIAL_PLACEMENTS,
+  SOCIAL_STYLES,
+  hasSocialFields,
+  networksWithValue,
+  normalizeSocialHandle,
+  rawSocialHandle,
+  selectedSocialNetworks,
+  withSocialField,
+  withSocialNetworkToggled,
+  withoutSocialFields,
+  type SocialHandleSource,
+  type SocialPlacement,
+  type SocialStyle,
+} from '../utils/socialHandles';
+
 const FONT_GROUPS = groupFontsByCategory(AVAILABLE_FONTS);
+
+const SOCIAL_STYLE_LABELS: Record<SocialStyle, string> = { 'icon-handle': 'Ícono + usuario', 'icon-only': 'Solo íconos' };
+const SOCIAL_PLACEMENT_LABELS: Record<SocialPlacement, string> = { footer: 'Pie de la placa', 'beside-link': 'Junto al link' };
 
 const LINE_STYLE_LABELS: Record<DividerLineStyle, string> = { solid: 'Sólida', double: 'Doble', dotted: 'Punteada' };
 const LINE_LENGTH_LABELS: Record<DividerLineLength, string> = { short: 'Corta', medium: 'Media', full: 'Ancho completo' };
@@ -454,6 +475,8 @@ export interface HermesUnifiedEditorControlsProps {
   activeControlTab: string;
   onChangeControlTab: (tab: string) => void;
   isIdentityMode?: boolean;
+  /** The outlet's social accounts (active identity), offered in "Más opciones: Redes en la placa". */
+  socialSource?: SocialHandleSource;
 }
 
 const PRESET_COLOR_SWATCHES = [
@@ -492,6 +515,7 @@ export const HermesUnifiedEditorControls: React.FC<HermesUnifiedEditorControlsPr
   activeControlTab,
   onChangeControlTab,
   isIdentityMode = false,
+  socialSource,
 }) => {
   const update = (partial: Partial<HermesTemplateCustomization>) => {
     onChangeCustomization({
@@ -568,6 +592,18 @@ export const HermesUnifiedEditorControls: React.FC<HermesUnifiedEditorControlsPr
   const setGraphicField = <K extends keyof GraphicElementFields>(key: K, value: GraphicElementFields[K]) =>
     onChangeCustomization(withGraphicField(customization, key, value));
   const switchClass = 'h-4 w-4 rounded-md border-brand-navy/15 bg-white text-brand-primary focus:ring-0';
+
+  // Redes en la placa (cuentas de la identidad): opcionales, plegadas en "Más opciones" junto al link.
+  const [showSocialOptions, setShowSocialOptions] = React.useState(false);
+  const availableSocial = networksWithValue(socialSource);
+  const chosenSocial = selectedSocialNetworks(customization, availableSocial);
+  const socialOn = customization.showSocialHandles === true;
+  const socialStyle = SOCIAL_STYLES.includes(customization.socialStyle as SocialStyle)
+    ? (customization.socialStyle as SocialStyle)
+    : SOCIAL_DEFAULTS.style;
+  const socialPlacement = SOCIAL_PLACEMENTS.includes(customization.socialPlacement as SocialPlacement)
+    ? (customization.socialPlacement as SocialPlacement)
+    : SOCIAL_DEFAULTS.placement;
   const rangeClass = 'w-full h-1.5 bg-brand-navy/10 rounded-full accent-brand-primary cursor-pointer';
 
   const tabs = [
@@ -1394,6 +1430,91 @@ export const HermesUnifiedEditorControls: React.FC<HermesUnifiedEditorControlsPr
                 </div>
               )}
             </div>
+
+            {/* MÁS OPCIONES: REDES EN LA PLACA (plegado por defecto) */}
+            <MoreOptionsSection
+              title="Más opciones: Redes en la placa"
+              description="Cuentas del medio en el pie, con la tipografía y el color del link."
+              open={showSocialOptions}
+              onToggle={() => setShowSocialOptions((open) => !open)}
+              canReset={hasSocialFields(customization)}
+              onReset={() => onChangeCustomization(withoutSocialFields(customization))}
+            >
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={socialOn}
+                  onChange={(e) =>
+                    onChangeCustomization(withSocialField(customization, 'showSocialHandles', e.target.checked ? true : undefined))
+                  }
+                  className={switchClass}
+                />
+                <span className="text-[11px] font-bold text-brand-navy/80">Mostrar redes</span>
+              </label>
+
+              {availableSocial.length === 0 ? (
+                <p className="text-[10.5px] text-brand-navy/60">
+                  No hay redes cargadas. Cargalas en Identidad › Configuración (Usuario de Instagram y Redes sociales del
+                  medio).
+                </p>
+              ) : (
+                socialOn && (
+                  <>
+                    <div className="space-y-1.5" role="group" aria-label="Redes a mostrar">
+                      <span className="block text-[11px] font-bold text-brand-navy/60">Redes a mostrar:</span>
+                      {availableSocial.map((network) => (
+                        <label key={network} className="flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={chosenSocial.includes(network)}
+                            onChange={(e) =>
+                              onChangeCustomization(
+                                withSocialNetworkToggled(customization, availableSocial, network, e.target.checked)
+                              )
+                            }
+                            className={switchClass}
+                          />
+                          <span className="text-[11px] font-bold text-brand-navy/80">
+                            {SOCIAL_NETWORK_LABELS[network]}{' '}
+                            <span className="font-normal text-brand-navy/60">
+                              ({normalizeSocialHandle(network, rawSocialHandle(socialSource, network))})
+                            </span>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+
+                    <OptionButtons
+                      label="Estilo"
+                      options={SOCIAL_STYLES}
+                      labels={SOCIAL_STYLE_LABELS}
+                      value={socialStyle}
+                      onSelect={(value) =>
+                        onChangeCustomization(
+                          withSocialField(customization, 'socialStyle', value === SOCIAL_DEFAULTS.style ? undefined : value)
+                        )
+                      }
+                    />
+
+                    <OptionButtons
+                      label="Ubicación"
+                      options={SOCIAL_PLACEMENTS}
+                      labels={SOCIAL_PLACEMENT_LABELS}
+                      value={socialPlacement}
+                      onSelect={(value) =>
+                        onChangeCustomization(
+                          withSocialField(
+                            customization,
+                            'socialPlacement',
+                            value === SOCIAL_DEFAULTS.placement ? undefined : value
+                          )
+                        )
+                      }
+                    />
+                  </>
+                )
+              )}
+            </MoreOptionsSection>
           </div>
         )}
 

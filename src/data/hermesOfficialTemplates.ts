@@ -170,6 +170,13 @@ export interface HermesTemplateCustomization {
   tagText?: string; // hasta 24 caracteres; sin valor "ÚLTIMO MOMENTO"; vacío = sin etiqueta
   tagColor?: string; // hex, por defecto primaryColor
 
+  // Redes del medio en el pie (cuentas de la identidad). Opcionales: sin valor no se muestran y el pie se ve
+  // como siempre. Ver src/utils/socialHandles.ts.
+  showSocialHandles?: boolean; // por defecto false
+  socialNetworks?: Array<'instagram' | 'facebook' | 'x' | 'tiktok' | 'youtube' | 'whatsapp'>; // sin valor = todas las cargadas
+  socialStyle?: 'icon-handle' | 'icon-only'; // por defecto 'icon-handle'
+  socialPlacement?: 'footer' | 'beside-link'; // por defecto 'footer' (fila propia en el pie)
+
   // Alineación general fallback
   textAlign: 'left' | 'center' | 'right';
 }

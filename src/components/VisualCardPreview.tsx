@@ -519,6 +519,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
             activeControlTab={activeControlTab}
             onChangeControlTab={setActiveControlTab}
             isIdentityMode={false}
+            socialSource={activeIdentity}
           />
         </div>
 
@@ -589,6 +590,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
                   logoUrl={mediaLogo}
                   mediaName={mediaName}
                   websiteText={mediaWebsite}
+                  socialSource={activeIdentity}
                   imageZoom={imageZoom}
                   imageOffsetX={imageOffsetX}
                   imageOffsetY={imageOffsetY}

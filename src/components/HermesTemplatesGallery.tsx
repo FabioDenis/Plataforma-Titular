@@ -301,6 +301,7 @@ export const HermesTemplatesGallery: React.FC<HermesTemplatesGalleryProps> = ({
             activeControlTab={activeControlTab}
             onChangeControlTab={setActiveControlTab}
             isIdentityMode={true}
+            socialSource={currentIdentity}
           />
         </div>
 
@@ -370,6 +371,7 @@ export const HermesTemplatesGallery: React.FC<HermesTemplatesGalleryProps> = ({
                   logoUrl={mediaLogo}
                   mediaName={mediaName}
                   websiteText={mediaWebsite}
+                  socialSource={currentIdentity}
                   imageZoom={imageZoom}
                   imageOffsetX={imageOffsetX}
                   imageOffsetY={imageOffsetY}

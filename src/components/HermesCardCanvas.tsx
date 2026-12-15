@@ -21,6 +21,11 @@ import {
 } from '../utils/textAdjustments';
 import { highlightKey, highlightSpanStyle, needsHighlightRender, parseHighlights, stripHighlightMarkers } from '../utils/highlight';
 import { accentBarProps, dividerLineProps, frameProps, graphicElementsKey, tagProps } from '../utils/graphicElements';
+import { socialFooter, type SocialFooter, type SocialHandleSource } from '../utils/socialHandles';
+import { SocialIcon } from './SocialIcons';
+
+/** Social handles use the link's typography (font, size, weight, color) but never uppercase. */
+const SOCIAL_TEXT_CLASS = 'font-mono text-[9.5px] tracking-wide';
 
 export interface HermesCardCanvasProps {
   customization: HermesTemplateCustomization;
@@ -31,6 +36,8 @@ export interface HermesCardCanvasProps {
   logoUrl?: string;
   mediaName?: string;
   websiteText?: string;
+  /** The outlet's social accounts (identity); shown only when the customization turns them on. */
+  socialSource?: SocialHandleSource;
   /** Editorial call to action — always rendered as the last line of the footer. */
   imageZoom?: number; // 100 to 300
   /** Pan in -100..100 units of the available overflow (see utils/imageFraming). */
@@ -52,6 +59,7 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
   logoUrl,
   mediaName = 'TITULAR',
   websiteText,
+  socialSource,
   imageZoom = 100,
   imageOffsetX = 0,
   imageOffsetY = 0,
@@ -203,6 +211,35 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
   const footerLogoBox = getLogoBox(customization.logoSize, 0.6);
   // No link field set = no inline override: the link keeps today's classes exactly.
   const websiteLink = websiteLinkStyle(customization);
+  // Optional social handles (utils/socialHandles): null = no element at all, the footer is today's.
+  // They live in the footer, below the text block, so they never change the headline/subtitle width:
+  // no fit re-measure is needed for them. Items wrap instead of overflowing the card.
+  const social = socialFooter(socialSource, customization);
+  const socialTextStyle: React.CSSProperties = { ...websiteLink.style, textTransform: 'none' };
+  const renderSocialItems = (footer: SocialFooter) =>
+    footer.items.map((item) => (
+      <span
+        key={item.network}
+        className={`inline-flex items-center gap-1 whitespace-nowrap max-w-full rounded-none ${SOCIAL_TEXT_CLASS}`}
+        style={socialTextStyle}
+      >
+        <SocialIcon network={item.network} />
+        {footer.style === 'icon-handle' && <span className="min-w-0 truncate">{item.label}</span>}
+      </span>
+    ));
+  // 'footer' placement: the footer keeps its top rule and gets the handles as a second row below the
+  // link and footer logos. Without socials (or beside the link) the footer row is exactly today's.
+  const wrapFooter = (row: React.ReactNode) =>
+    social?.placement === 'footer' ? (
+      <div className="pt-2 border-t border-white/20 flex flex-col gap-1.5 text-[10px] rounded-none">
+        {row}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0 text-white/90 font-medium rounded-none">
+          {renderSocialItems(social)}
+        </div>
+      </div>
+    ) : (
+      row
+    );
 
   // Overlay background CSS generator
   const getOverlayBackground = () => {
@@ -684,59 +721,78 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
 
           {renderDividerLine('above-footer')}
 
-          {/* FOOTER BAR: WEBSITE DOMAIN & BOTTOM LOGOS */}
-          <div className="pt-2 border-t border-white/20 flex items-center justify-between text-[10px] rounded-none">
-            {/* LOGO BOTTOM LEFT */}
-            {customization.showLogo !== false && customization.logoPosition === 'bottom-left' && (
+          {/* FOOTER BAR: WEBSITE DOMAIN & BOTTOM LOGOS (+ optional social handles row) */}
+          {wrapFooter(
+            <div
+              className={
+                social?.placement === 'footer'
+                  ? 'flex items-center justify-between rounded-none'
+                  : 'pt-2 border-t border-white/20 flex items-center justify-between text-[10px] rounded-none'
+              }
+            >
+              {/* LOGO BOTTOM LEFT */}
+              {customization.showLogo !== false && customization.logoPosition === 'bottom-left' && (
+                <div
+                  className="flex items-center mr-2"
+                  style={{ opacity: (customization.logoOpacity ?? 100) / 100 }}
+                >
+                  {logoUrl ? (
+                    <img
+                      src={logoUrl}
+                      alt={mediaName}
+                      crossOrigin="anonymous"
+                      className="shrink-0 object-contain rounded-none"
+                      style={{ height: `${footerLogoBox.height}px`, width: 'auto', maxWidth: `${footerLogoBox.maxWidth}px` }}
+                    />
+                  ) : (
+                    <span className="font-mono text-[10px] font-bold text-white/90 uppercase">{mediaName}</span>
+                  )}
+                </div>
+              )}
+
+              {/* DOMAIN / BRANDING (+ social handles beside the link, wrapping when they do not fit) */}
               <div
-                className="flex items-center mr-2"
-                style={{ opacity: (customization.logoOpacity ?? 100) / 100 }}
+                className={
+                  social?.placement === 'beside-link'
+                    ? 'flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0 text-white/90 font-medium'
+                    : 'flex items-center gap-1.5 text-white/90 font-medium'
+                }
               >
-                {logoUrl ? (
-                  <img
-                    src={logoUrl}
-                    alt={mediaName}
-                    crossOrigin="anonymous"
-                    className="shrink-0 object-contain rounded-none"
-                    style={{ height: `${footerLogoBox.height}px`, width: 'auto', maxWidth: `${footerLogoBox.maxWidth}px` }}
-                  />
-                ) : (
-                  <span className="font-mono text-[10px] font-bold text-white/90 uppercase">{mediaName}</span>
+                <span
+                  className="h-1.5 w-1.5 rounded-none shrink-0"
+                  style={{ backgroundColor: customization.primaryColor }}
+                />
+                <span className={websiteLink.className} style={websiteLink.style}>
+                  {websiteText || 'TUMEDIO.COM'}
+                </span>
+                {social?.placement === 'beside-link' && (
+                  <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0 ml-1.5 rounded-none">
+                    {renderSocialItems(social)}
+                  </span>
                 )}
               </div>
-            )}
 
-            {/* DOMAIN / BRANDING */}
-            <div className="flex items-center gap-1.5 text-white/90 font-medium">
-              <span
-                className="h-1.5 w-1.5 rounded-none shrink-0"
-                style={{ backgroundColor: customization.primaryColor }}
-              />
-              <span className={websiteLink.className} style={websiteLink.style}>
-                {websiteText || 'TUMEDIO.COM'}
-              </span>
+              {/* LOGO BOTTOM RIGHT */}
+              {customization.showLogo !== false && customization.logoPosition === 'bottom-right' && (
+                <div
+                  className="flex items-center ml-auto"
+                  style={{ opacity: (customization.logoOpacity ?? 100) / 100 }}
+                >
+                  {logoUrl ? (
+                    <img
+                      src={logoUrl}
+                      alt={mediaName}
+                      crossOrigin="anonymous"
+                      className="shrink-0 object-contain rounded-none"
+                      style={{ height: `${footerLogoBox.height}px`, width: 'auto', maxWidth: `${footerLogoBox.maxWidth}px` }}
+                    />
+                  ) : (
+                    <span className="font-mono text-[10px] font-bold text-white/90 uppercase">{mediaName}</span>
+                  )}
+                </div>
+              )}
             </div>
-
-            {/* LOGO BOTTOM RIGHT */}
-            {customization.showLogo !== false && customization.logoPosition === 'bottom-right' && (
-              <div
-                className="flex items-center ml-auto"
-                style={{ opacity: (customization.logoOpacity ?? 100) / 100 }}
-              >
-                {logoUrl ? (
-                  <img
-                    src={logoUrl}
-                    alt={mediaName}
-                    crossOrigin="anonymous"
-                    className="shrink-0 object-contain rounded-none"
-                    style={{ height: `${footerLogoBox.height}px`, width: 'auto', maxWidth: `${footerLogoBox.maxWidth}px` }}
-                  />
-                ) : (
-                  <span className="font-mono text-[10px] font-bold text-white/90 uppercase">{mediaName}</span>
-                )}
-              </div>
-            )}
-          </div>
+          )}
 
         </div>
       </div>
