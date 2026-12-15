@@ -144,6 +144,14 @@ export interface OrganizationIdentity {
   logoUrl?: string;
   websiteUrl?: string;
   instagramHandle?: string;
+  /** Other social accounts, stored as typed (Instagram stays in instagramHandle). See src/utils/socialHandles.ts. */
+  socialHandles?: {
+    facebook?: string;
+    x?: string;
+    tiktok?: string;
+    youtube?: string;
+    whatsapp?: string;
+  };
   visual: VisualPatternProfile;
   editorial: EditorialPatternProfile;
   officialTemplates?: OfficialTemplate[];
