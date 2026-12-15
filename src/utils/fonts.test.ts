@@ -159,6 +159,7 @@ test('every offered font declares exactly the italic weights index.html loads fo
     'archivo',
     'dm sans',
     'instrument sans',
+    'inter',
     'lato',
     'merriweather',
     'montserrat',

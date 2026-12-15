@@ -361,7 +361,7 @@ export const HERMES_OFFICIAL_TEMPLATES: HermesOfficialTemplate[] = [
 // The ids are stored in saved customizations: never change an existing id string.
 export const AVAILABLE_FONTS: FontOption[] = [
   { id: "'Montserrat', sans-serif", label: 'Montserrat (Moderna, Geométrica)', category: 'sans', weights: [400, 500, 600, 700, 800, 900], italicWeights: [400, 500, 600, 700, 800, 900] },
-  { id: "'Inter', sans-serif", label: 'Inter (Neogrotesca, Neutra)', category: 'sans', weights: [300, 400, 500, 600, 700, 800, 900] },
+  { id: "'Inter', sans-serif", label: 'Inter (Neogrotesca, Neutra)', category: 'sans', weights: [300, 400, 500, 600, 700, 800, 900], italicWeights: [300, 400, 500, 600, 700, 800, 900] },
   { id: "'Poppins', sans-serif", label: 'Poppins (Amigable, Redondeada)', category: 'sans', weights: [300, 400, 500, 600, 700, 800, 900], italicWeights: [400] },
   { id: "'Merriweather', serif", label: 'Merriweather (Prensa Clásica, Serif)', category: 'serif', weights: [300, 400, 700, 900], italicWeights: [400] },
   { id: "'Playfair Display', serif", label: 'Playfair Display (Editorial Premium)', category: 'serif', weights: [400, 500, 600, 700, 800, 900], italicWeights: [400, 500, 600, 700, 800, 900] },
