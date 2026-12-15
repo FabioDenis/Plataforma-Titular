@@ -155,6 +155,21 @@ export interface HermesTemplateCustomization {
   showDividerLine: boolean;
   dividerLineThickness: number; // 1 - 6px
 
+  // Elementos gráficos opcionales (Composición). Sin valor la placa se ve como siempre: línea sólida
+  // corta (48px) arriba del titular y sin barra, marco ni etiqueta. Ver src/utils/graphicElements.ts.
+  dividerLineStyle?: 'solid' | 'double' | 'dotted';
+  dividerLineLength?: 'short' | 'medium' | 'full'; // 48px, 40%, ancho completo
+  dividerLinePosition?: 'above-title' | 'below-title' | 'above-footer';
+  showAccentBar?: boolean;
+  accentBarWidth?: number; // 2 - 12px, por defecto 4
+  accentBarColor?: string; // hex, por defecto primaryColor
+  showFrame?: boolean;
+  frameWidth?: number; // 2 - 24px, por defecto 6
+  frameColor?: string; // hex, por defecto primaryColor
+  showTag?: boolean;
+  tagText?: string; // hasta 24 caracteres; sin valor "ÚLTIMO MOMENTO"; vacío = sin etiqueta
+  tagColor?: string; // hex, por defecto primaryColor
+
   // Alineación general fallback
   textAlign: 'left' | 'center' | 'right';
 }

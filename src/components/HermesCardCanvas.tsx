@@ -20,6 +20,7 @@ import {
   TITLE_TEXT_CLASS,
 } from '../utils/textAdjustments';
 import { highlightKey, highlightSpanStyle, needsHighlightRender, parseHighlights, stripHighlightMarkers } from '../utils/highlight';
+import { accentBarProps, dividerLineProps, frameProps, graphicElementsKey, tagProps } from '../utils/graphicElements';
 
 export interface HermesCardCanvasProps {
   customization: HermesTemplateCustomization;
@@ -73,12 +74,15 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
   const subtitleStyle = subtitleTextStyle(customization);
   // Highlighted words ([[...]] in the text) render as inline spans; the marker/padding changes the width,
   // so the highlight look is part of the fit key.
+  // The frame insets the card content (narrower text) and the tag/line position move the text block,
+  // so the graphic elements are part of the fit key too.
   const fitDeps = [
     format,
     customization.fontFamily,
     customization.secondaryFontFamily,
     customization.subtitleStyle,
     highlightKey(customization),
+    graphicElementsKey(customization),
   ];
   const headlineScale = useFitScale(
     headlineRef,
@@ -233,12 +237,37 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
   const effectiveTitleColor = customization.titleColor || '#ffffff';
   const effectiveSubtitleColor = customization.subtitleColor || '#e2e8f0';
   const effectiveCategoryColor = customization.categoryColor || '#ffffff';
-  const effectiveLineColor = customization.lineColor || customization.primaryColor || '#2563eb';
 
   // Title, Subtitle, Category alignments
   const titleAlign = customization.titleAlign || customization.textAlign || 'left';
   const subtitleAlign = customization.subtitleAlign || customization.textAlign || 'left';
   const categoryAlign = customization.categoryAlign || customization.textAlign || 'left';
+
+  // Optional graphic elements (utils/graphicElements): unset = today's divider and no bar, frame or tag.
+  const panelPadding = isStory
+    ? customization.panelPadding
+      ? Math.round(customization.panelPadding * 1.15)
+      : 28
+    : customization.panelPadding ?? 24;
+  const dividerLine = dividerLineProps(customization, titleAlign);
+  const accentBar = accentBarProps(customization, titleAlign, panelPadding);
+  const frame = frameProps(customization);
+  const tag = tagProps(customization);
+  const renderDividerLine = (position: string) =>
+    dividerLine && dividerLine.position === position ? (
+      <div className={dividerLine.className} style={dividerLine.style} />
+    ) : null;
+  // With the accent bar on, the text block (tag, category, headline, subtitle) is grouped so the bar can
+  // span it from the panel's side padding; the group keeps the panel's spacing and full width.
+  const wrapTextBlock = (children: React.ReactNode) =>
+    accentBar ? (
+      <div className="relative w-full flex flex-col space-y-2.5 sm:space-y-3 rounded-none">
+        <div className="pointer-events-none rounded-none" style={accentBar.style} />
+        {children}
+      </div>
+    ) : (
+      children
+    );
 
   // Fallback image if none provided
   const effectiveImage = imageUrl || 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1200&q=80';
@@ -349,6 +378,7 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
         boxShadow: 'none',
         borderRadius: 0,
         touchAction: canDrag ? 'none' : undefined,
+        ...frame?.rootStyle,
       }}
       onPointerDown={canDrag ? handlePointerDown : undefined}
       onPointerMove={canDrag ? handlePointerMove : undefined}
@@ -488,7 +518,7 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
             isFullExpansion ? 'flex-1 justify-between' : ''
           }`}
           style={{
-            padding: `${isStory ? (customization.panelPadding ? Math.round(customization.panelPadding * 1.15) : 28) : (customization.panelPadding ?? 24)}px`,
+            padding: `${panelPadding}px`,
             background: getPanelBackground(customization.panelBackgroundType, customization.secondaryColor, customization.panelOpacity),
             borderRadius: 0,
             boxShadow: 'none',
@@ -518,127 +548,141 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
             </div>
           )}
 
-          {/* CATEGORY (BADGE, UNDERLINE, SIMPLE) */}
-          {customization.showCategory && customization.categoryStyle !== 'upper-tag' && (
-            <div
-              className={`flex items-center ${
-                categoryAlign === 'center'
-                  ? 'justify-center'
-                  : categoryAlign === 'right'
-                  ? 'justify-end'
-                  : 'justify-start'
-              }`}
-            >
-              {customization.categoryStyle === 'badge' && (
-                <span
-                  className="px-3 py-1 text-white uppercase tracking-wider rounded-none"
-                  style={{
-                    backgroundColor: customization.primaryColor,
-                    fontFamily: categoryFont.fontFamily,
-                    fontSize: getCategoryFontSize(),
-                    fontWeight: getCategoryFontWeight(),
-                  }}
+          {wrapTextBlock(
+            <>
+              {/* OPTIONAL HIGHLIGHTED TAG (BADGE) */}
+              {tag && (
+                <div
+                  className={`flex items-center ${
+                    titleAlign === 'center' ? 'justify-center' : titleAlign === 'right' ? 'justify-end' : 'justify-start'
+                  }`}
                 >
-                  {category || 'ACTUALIDAD'}
-                </span>
+                  <span
+                    className="px-2.5 py-1 uppercase tracking-wider rounded-none"
+                    style={{
+                      ...tag.style,
+                      fontFamily: customization.fontFamily,
+                      fontSize: 'clamp(10px, 2.0cqi, 12px)',
+                      fontWeight: renderWeight(customization.fontFamily, '800'),
+                      lineHeight: 1.3,
+                    }}
+                  >
+                    {tag.text}
+                  </span>
+                </div>
               )}
 
-              {customization.categoryStyle === 'underline' && (
-                <span
-                  className="uppercase tracking-wider pb-1 border-b-2 font-mono"
+              {/* CATEGORY (BADGE, UNDERLINE, SIMPLE) */}
+              {customization.showCategory && customization.categoryStyle !== 'upper-tag' && (
+                <div
+                  className={`flex items-center ${
+                    categoryAlign === 'center'
+                      ? 'justify-center'
+                      : categoryAlign === 'right'
+                      ? 'justify-end'
+                      : 'justify-start'
+                  }`}
+                >
+                  {customization.categoryStyle === 'badge' && (
+                    <span
+                      className="px-3 py-1 text-white uppercase tracking-wider rounded-none"
+                      style={{
+                        backgroundColor: customization.primaryColor,
+                        fontFamily: categoryFont.fontFamily,
+                        fontSize: getCategoryFontSize(),
+                        fontWeight: getCategoryFontWeight(),
+                      }}
+                    >
+                      {category || 'ACTUALIDAD'}
+                    </span>
+                  )}
+
+                  {customization.categoryStyle === 'underline' && (
+                    <span
+                      className="uppercase tracking-wider pb-1 border-b-2 font-mono"
+                      style={{
+                        color: effectiveCategoryColor,
+                        borderColor: customization.primaryColor,
+                        fontFamily: categoryFont.fontFamily,
+                        fontSize: getCategoryFontSize(),
+                        fontWeight: getCategoryFontWeight(),
+                      }}
+                    >
+                      {category || 'ACTUALIDAD'}
+                    </span>
+                  )}
+
+                  {customization.categoryStyle === 'simple' && (
+                    <span
+                      className="uppercase tracking-wider font-mono"
+                      style={{
+                        color: effectiveCategoryColor,
+                        fontFamily: categoryFont.fontFamily,
+                        fontSize: getCategoryFontSize(),
+                        fontWeight: getCategoryFontWeight(),
+                      }}
+                    >
+                      {category || 'ACTUALIDAD'}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {/* DECORATIVE DIVIDER LINE (default position: above the headline) */}
+              {renderDividerLine('above-title')}
+
+              {/* HEADLINE / TITULAR */}
+              <h2
+                ref={headlineRef}
+                className={`${TITLE_TEXT_CLASS} rounded-none ${isStory ? 'line-clamp-4' : 'line-clamp-3'}`}
+                style={{
+                  ...titleStyle,
+                  ['--fit-scale' as string]: headlineScale,
+                  fontFamily: customization.fontFamily,
+                  fontWeight: getTitleFontWeight(),
+                  fontSize: `calc(${getTitleFontSize()} * var(--fit-scale, 1))`,
+                  color: effectiveTitleColor,
+                  textAlign: titleAlign,
+                  textShadow: 'none',
+                }}
+              >
+                {renderHighlighted(headline)}
+              </h2>
+
+              {renderDividerLine('below-title')}
+
+              {/* SUBTITLE / BAJADA */}
+              {customization.showSubtitle && subtitle && (
+                <p
+                  ref={subtitleRef}
+                  className={`${SUBTITLE_TEXT_CLASS} rounded-none ${isStory ? 'line-clamp-3' : 'line-clamp-2'} ${
+                    customization.subtitleStyle === 'italic'
+                      ? 'italic'
+                      : customization.subtitleStyle === 'highlight'
+                      ? 'bg-black/70 px-2.5 py-1 border-l-2'
+                      : customization.subtitleStyle === 'border-accent'
+                      ? 'pl-2.5 border-l-2'
+                      : 'font-normal opacity-95'
+                  }`}
                   style={{
-                    color: effectiveCategoryColor,
+                    ...subtitleStyle,
+                    ['--fit-scale' as string]: subtitleScale,
+                    fontFamily: customization.secondaryFontFamily || customization.fontFamily,
+                    fontWeight: getSubtitleFontWeight(),
+                    fontSize: `calc(${getSubtitleFontSize()} * var(--fit-scale, 1))`,
+                    color: effectiveSubtitleColor,
                     borderColor: customization.primaryColor,
-                    fontFamily: categoryFont.fontFamily,
-                    fontSize: getCategoryFontSize(),
-                    fontWeight: getCategoryFontWeight(),
+                    textAlign: subtitleAlign,
+                    textShadow: 'none',
                   }}
                 >
-                  {category || 'ACTUALIDAD'}
-                </span>
+                  {renderHighlighted(subtitle)}
+                </p>
               )}
-
-              {customization.categoryStyle === 'simple' && (
-                <span
-                  className="uppercase tracking-wider font-mono"
-                  style={{
-                    color: effectiveCategoryColor,
-                    fontFamily: categoryFont.fontFamily,
-                    fontSize: getCategoryFontSize(),
-                    fontWeight: getCategoryFontWeight(),
-                  }}
-                >
-                  {category || 'ACTUALIDAD'}
-                </span>
-              )}
-            </div>
+            </>
           )}
 
-          {/* DECORATIVE DIVIDER LINE */}
-          {customization.showDividerLine && (
-            <div
-              className={`transition-all rounded-none ${
-                titleAlign === 'center'
-                  ? 'mx-auto'
-                  : titleAlign === 'right'
-                  ? 'ml-auto'
-                  : ''
-              }`}
-              style={{
-                height: `${customization.dividerLineThickness ?? 3}px`,
-                width: '48px',
-                backgroundColor: effectiveLineColor,
-                borderRadius: 0,
-              }}
-            />
-          )}
-
-          {/* HEADLINE / TITULAR */}
-          <h2
-            ref={headlineRef}
-            className={`${TITLE_TEXT_CLASS} rounded-none ${isStory ? 'line-clamp-4' : 'line-clamp-3'}`}
-            style={{
-              ...titleStyle,
-              ['--fit-scale' as string]: headlineScale,
-              fontFamily: customization.fontFamily,
-              fontWeight: getTitleFontWeight(),
-              fontSize: `calc(${getTitleFontSize()} * var(--fit-scale, 1))`,
-              color: effectiveTitleColor,
-              textAlign: titleAlign,
-              textShadow: 'none',
-            }}
-          >
-            {renderHighlighted(headline)}
-          </h2>
-
-          {/* SUBTITLE / BAJADA */}
-          {customization.showSubtitle && subtitle && (
-            <p
-              ref={subtitleRef}
-              className={`${SUBTITLE_TEXT_CLASS} rounded-none ${isStory ? 'line-clamp-3' : 'line-clamp-2'} ${
-                customization.subtitleStyle === 'italic'
-                  ? 'italic'
-                  : customization.subtitleStyle === 'highlight'
-                  ? 'bg-black/70 px-2.5 py-1 border-l-2'
-                  : customization.subtitleStyle === 'border-accent'
-                  ? 'pl-2.5 border-l-2'
-                  : 'font-normal opacity-95'
-              }`}
-              style={{
-                ...subtitleStyle,
-                ['--fit-scale' as string]: subtitleScale,
-                fontFamily: customization.secondaryFontFamily || customization.fontFamily,
-                fontWeight: getSubtitleFontWeight(),
-                fontSize: `calc(${getSubtitleFontSize()} * var(--fit-scale, 1))`,
-                color: effectiveSubtitleColor,
-                borderColor: customization.primaryColor,
-                textAlign: subtitleAlign,
-                textShadow: 'none',
-              }}
-            >
-              {renderHighlighted(subtitle)}
-            </p>
-          )}
+          {renderDividerLine('above-footer')}
 
           {/* FOOTER BAR: WEBSITE DOMAIN & BOTTOM LOGOS */}
           <div className="pt-2 border-t border-white/20 flex items-center justify-between text-[10px] rounded-none">
@@ -696,6 +740,9 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
 
         </div>
       </div>
+
+      {/* OPTIONAL FRAME: drawn on top, inside the card bounds (the content is inset by its width) */}
+      {frame && <div className="absolute inset-0 z-30 pointer-events-none rounded-none" style={frame.overlayStyle} />}
     </div>
   );
 };
