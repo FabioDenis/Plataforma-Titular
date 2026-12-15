@@ -94,6 +94,19 @@ export interface HermesTemplateCustomization {
   titleWeight: 'normal' | 'semibold' | 'bold' | 'extrabold' | 'black';
   titleAlign: 'left' | 'center' | 'right';
 
+  // Ajustes de texto opcionales ("Más opciones" en Tipografía). Sin valor se ven como siempre:
+  // titular interlineado 1.18, espaciado -0.025em, sin mayúsculas, sin cursiva; bajada interlineado 1.375,
+  // espaciado 0, sin mayúsculas, cursiva solo con subtitleStyle 'italic'. Ver src/utils/textAdjustments.ts.
+  titleLineHeight?: number; // 0.8 - 2.0 (paso 0.05), sin unidad
+  titleLetterSpacing?: number; // -0.05 - 0.3 em (paso 0.01)
+  titleUppercase?: boolean;
+  titleItalic?: boolean; // solo si la fuente tiene cara cursiva cargada para ese peso
+  subtitleLineHeight?: number; // 0.8 - 2.0
+  subtitleLetterSpacing?: number; // -0.05 - 0.3 em
+  subtitleUppercase?: boolean;
+  subtitleItalic?: boolean; // false quita la cursiva de subtitleStyle 'italic'
+  categoryFontFamily?: string; // id de AVAILABLE_FONTS; sin valor = fuente de hoy de la categoría
+
   // Link del medio (websiteText del pie). Opcionales: sin valor se ve como siempre
   // (monoespaciada 9.5px, peso 500, mayúsculas, blanco al 90%). Ver src/utils/websiteLinkStyle.ts.
   websiteFontFamily?: string; // id de AVAILABLE_FONTS
@@ -344,21 +357,21 @@ export const HERMES_OFFICIAL_TEMPLATES: HermesOfficialTemplate[] = [
 ];
 
 // Every family here must be requested in the Google Fonts <link> of index.html, and `weights` must list exactly the
-// upright weights that link loads for it (both checked by src/utils/fonts.test.ts).
+// upright weights that link loads for it and `italicWeights` exactly its italic weights (all checked by src/utils/fonts.test.ts).
 // The ids are stored in saved customizations: never change an existing id string.
 export const AVAILABLE_FONTS: FontOption[] = [
-  { id: "'Montserrat', sans-serif", label: 'Montserrat (Moderna, Geométrica)', category: 'sans', weights: [400, 500, 600, 700, 800, 900] },
+  { id: "'Montserrat', sans-serif", label: 'Montserrat (Moderna, Geométrica)', category: 'sans', weights: [400, 500, 600, 700, 800, 900], italicWeights: [400, 500, 600, 700, 800, 900] },
   { id: "'Inter', sans-serif", label: 'Inter (Neogrotesca, Neutra)', category: 'sans', weights: [300, 400, 500, 600, 700, 800, 900] },
-  { id: "'Poppins', sans-serif", label: 'Poppins (Amigable, Redondeada)', category: 'sans', weights: [300, 400, 500, 600, 700, 800, 900] },
-  { id: "'Merriweather', serif", label: 'Merriweather (Prensa Clásica, Serif)', category: 'serif', weights: [300, 400, 700, 900] },
-  { id: "'Playfair Display', serif", label: 'Playfair Display (Editorial Premium)', category: 'serif', weights: [400, 500, 600, 700, 800, 900] },
+  { id: "'Poppins', sans-serif", label: 'Poppins (Amigable, Redondeada)', category: 'sans', weights: [300, 400, 500, 600, 700, 800, 900], italicWeights: [400] },
+  { id: "'Merriweather', serif", label: 'Merriweather (Prensa Clásica, Serif)', category: 'serif', weights: [300, 400, 700, 900], italicWeights: [400] },
+  { id: "'Playfair Display', serif", label: 'Playfair Display (Editorial Premium)', category: 'serif', weights: [400, 500, 600, 700, 800, 900], italicWeights: [400, 500, 600, 700, 800, 900] },
   { id: "'Roboto Slab', serif", label: 'Roboto Slab (Sólida, Periodística)', category: 'serif', weights: [400, 500, 600, 700, 800, 900] },
-  { id: "'Archivo', sans-serif", label: 'Archivo (Grotesca, Compacta)', category: 'sans', weights: [400, 500, 600, 700, 800, 900] },
-  { id: "'DM Sans', sans-serif", label: 'DM Sans (Limpia, Contemporánea)', category: 'sans', weights: [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000] },
+  { id: "'Archivo', sans-serif", label: 'Archivo (Grotesca, Compacta)', category: 'sans', weights: [400, 500, 600, 700, 800, 900], italicWeights: [400, 500, 600, 700, 800, 900] },
+  { id: "'DM Sans', sans-serif", label: 'DM Sans (Limpia, Contemporánea)', category: 'sans', weights: [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000], italicWeights: [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000] },
   { id: "'Manrope', sans-serif", label: 'Manrope (Moderna, Técnica)', category: 'sans', weights: [300, 400, 500, 600, 700, 800] },
-  { id: "'Instrument Sans', sans-serif", label: 'Instrument Sans (Precisa, Actual)', category: 'sans', weights: [400, 500, 600, 700] },
-  { id: "'Lato', sans-serif", label: 'Lato (Cálida, Legible)', category: 'sans', weights: [300, 400, 700, 900] },
-  { id: "'Roboto', sans-serif", label: 'Roboto (Neutra, Versátil)', category: 'sans', weights: [300, 400, 500, 700, 900] },
+  { id: "'Instrument Sans', sans-serif", label: 'Instrument Sans (Precisa, Actual)', category: 'sans', weights: [400, 500, 600, 700], italicWeights: [400, 500, 600, 700] },
+  { id: "'Lato', sans-serif", label: 'Lato (Cálida, Legible)', category: 'sans', weights: [300, 400, 700, 900], italicWeights: [400] },
+  { id: "'Roboto', sans-serif", label: 'Roboto (Neutra, Versátil)', category: 'sans', weights: [300, 400, 500, 700, 900], italicWeights: [400] },
   { id: "'Raleway', sans-serif", label: 'Raleway (Elegante, Fina)', category: 'sans', weights: [400, 500, 600, 700, 800, 900] },
   { id: "'Lora', serif", label: 'Lora (Editorial, Cálida)', category: 'serif', weights: [400, 500, 600, 700] },
   { id: "'Libre Baskerville', serif", label: 'Libre Baskerville (Clásica, Libro)', category: 'serif', weights: [400, 700] },

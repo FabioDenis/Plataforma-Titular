@@ -52,8 +52,164 @@ import {
   withoutWebsiteLinkFields,
   type WebsiteLinkFields,
 } from '../utils/websiteLinkStyle';
+import {
+  LETTER_SPACING_RANGE,
+  LINE_HEIGHT_RANGE,
+  SUBTITLE_TEXT_DEFAULTS,
+  TITLE_TEXT_DEFAULTS,
+  hasTextAdjustmentFields,
+  shownSubtitleItalic,
+  subtitleItalicAvailable,
+  titleItalicAvailable,
+  titleTextStyle,
+  validCategoryFont,
+  validLetterSpacing,
+  validLineHeight,
+  withTextAdjustmentField,
+  withoutTextAdjustmentFields,
+  type TextAdjustmentFields,
+} from '../utils/textAdjustments';
 
 const FONT_GROUPS = groupFontsByCategory(AVAILABLE_FONTS);
+
+const ITALIC_UNAVAILABLE = 'Cursiva no disponible en esta fuente';
+
+/** Collapsed "Más opciones" block of the Tipografía tab, with a "Restablecer" that clears its fields. */
+const MoreOptionsSection: React.FC<{
+  title: string;
+  description: string;
+  open: boolean;
+  onToggle: () => void;
+  canReset: boolean;
+  onReset: () => void;
+  children: React.ReactNode;
+}> = ({ title, description, open, onToggle, canReset, onReset, children }) => (
+  <div className="bg-brand-navy/5 border border-brand-navy/15 rounded-lg">
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      className="w-full flex items-center justify-between p-3 text-xs font-bold text-brand-navy cursor-pointer"
+    >
+      <span>{title}</span>
+      <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
+    </button>
+    {open && (
+      <div className="px-3 pb-3 space-y-3">
+        <div className="flex items-center justify-between">
+          <p className="text-[10.5px] text-brand-navy/60">{description}</p>
+          <button
+            type="button"
+            onClick={onReset}
+            disabled={!canReset}
+            className="flex items-center gap-1 text-[11px] font-bold text-brand-navy/60 hover:text-brand-ink cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <RotateCcw className="h-3 w-3" />
+            <span>Restablecer</span>
+          </button>
+        </div>
+        {children}
+      </div>
+    )}
+  </div>
+);
+
+/** Line height, letter spacing, uppercase and italic controls of the headline or the subtitle. */
+const TextAdjustmentRows: React.FC<{
+  idPrefix: string;
+  noun: string;
+  lineHeight: number | undefined;
+  defaultLineHeight: number;
+  onLineHeight: (value: number) => void;
+  letterSpacing: number | undefined;
+  defaultLetterSpacing: number;
+  onLetterSpacing: (value: number) => void;
+  uppercase: boolean;
+  onUppercase: (checked: boolean) => void;
+  italic: boolean;
+  italicAvailable: boolean;
+  onItalic: (checked: boolean) => void;
+}> = (props) => {
+  const lineHeight = props.lineHeight ?? props.defaultLineHeight;
+  const letterSpacing = props.letterSpacing ?? props.defaultLetterSpacing;
+  // Turning italic off is always possible; turning it on needs a real italic face (no faux oblique).
+  const italicDisabled = !props.italic && !props.italicAvailable;
+  return (
+    <>
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between text-[11px] font-bold text-brand-navy/60">
+          <label htmlFor={`${props.idPrefix}-line-height`}>Interlineado:</label>
+          <span className="font-mono text-brand-primary-deep">
+            {Number(lineHeight.toFixed(3))}
+            {props.lineHeight === undefined ? ' (como hoy)' : ''}
+          </span>
+        </div>
+        <input
+          id={`${props.idPrefix}-line-height`}
+          type="range"
+          min={LINE_HEIGHT_RANGE.min}
+          max={LINE_HEIGHT_RANGE.max}
+          step={LINE_HEIGHT_RANGE.step}
+          value={lineHeight}
+          onChange={(e) => props.onLineHeight(Math.round(Number(e.target.value) * 100) / 100)}
+          aria-label={`Interlineado ${props.noun}`}
+          className="w-full h-1.5 bg-brand-navy/10 rounded-full accent-brand-primary cursor-pointer"
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between text-[11px] font-bold text-brand-navy/60">
+          <label htmlFor={`${props.idPrefix}-letter-spacing`}>Espaciado entre letras:</label>
+          <span className="font-mono text-brand-primary-deep">
+            {Number(letterSpacing.toFixed(3))}em
+            {props.letterSpacing === undefined ? ' (como hoy)' : ''}
+          </span>
+        </div>
+        <input
+          id={`${props.idPrefix}-letter-spacing`}
+          type="range"
+          min={LETTER_SPACING_RANGE.min}
+          max={LETTER_SPACING_RANGE.max}
+          step={LETTER_SPACING_RANGE.step}
+          value={letterSpacing}
+          onChange={(e) => props.onLetterSpacing(Math.round(Number(e.target.value) * 100) / 100)}
+          aria-label={`Espaciado entre letras ${props.noun}`}
+          className="w-full h-1.5 bg-brand-navy/10 rounded-full accent-brand-primary cursor-pointer"
+        />
+      </div>
+
+      <label className="flex items-center gap-2 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={props.uppercase}
+          onChange={(e) => props.onUppercase(e.target.checked)}
+          className="h-4 w-4 rounded-md border-brand-navy/15 bg-white text-brand-primary focus:ring-0"
+        />
+        <span className="text-[11px] font-bold text-brand-navy/80">Todo en mayúsculas</span>
+      </label>
+
+      <label
+        className={`flex items-center gap-2 ${italicDisabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+        title={italicDisabled ? ITALIC_UNAVAILABLE : undefined}
+      >
+        <input
+          type="checkbox"
+          checked={props.italic}
+          disabled={italicDisabled}
+          onChange={(e) => props.onItalic(e.target.checked)}
+          aria-describedby={italicDisabled ? `${props.idPrefix}-italic-hint` : undefined}
+          className="h-4 w-4 rounded-md border-brand-navy/15 bg-white text-brand-primary focus:ring-0 disabled:opacity-40"
+        />
+        <span className={`text-[11px] font-bold ${italicDisabled ? 'text-brand-navy/40' : 'text-brand-navy/80'}`}>Cursiva</span>
+        {italicDisabled && (
+          <span id={`${props.idPrefix}-italic-hint`} className="text-[10px] text-brand-navy/50">
+            ({ITALIC_UNAVAILABLE})
+          </span>
+        )}
+      </label>
+    </>
+  );
+};
 
 const WEBSITE_WEIGHT_LABELS: Record<number, string> = {
   300: 'Light',
@@ -186,6 +342,14 @@ export const HermesUnifiedEditorControls: React.FC<HermesUnifiedEditorControlsPr
     }
     onChangeCustomization(next);
   };
+
+  // Ajustes de texto opcionales (titular, bajada, categoría), plegados en "Más opciones".
+  const [showTitleOptions, setShowTitleOptions] = React.useState(false);
+  const [showSubtitleOptions, setShowSubtitleOptions] = React.useState(false);
+  const [showCategoryOptions, setShowCategoryOptions] = React.useState(false);
+  const setTextField = <K extends keyof TextAdjustmentFields>(key: K, value: TextAdjustmentFields[K]) =>
+    onChangeCustomization(withTextAdjustmentField(customization, key, value));
+  const categoryFont = validCategoryFont(AVAILABLE_FONTS, customization.categoryFontFamily);
 
   const tabs = [
     { id: 'format', label: 'Formato', icon: Smartphone },
@@ -722,6 +886,94 @@ export const HermesUnifiedEditorControls: React.FC<HermesUnifiedEditorControlsPr
                 </div>
               </div>
             </div>
+
+            {/* MÁS OPCIONES: TITULAR (plegado por defecto) */}
+            <MoreOptionsSection
+              title="Más opciones: Titular"
+              description="Interlineado, espaciado, mayúsculas y cursiva del titular."
+              open={showTitleOptions}
+              onToggle={() => setShowTitleOptions((open) => !open)}
+              canReset={hasTextAdjustmentFields(customization, 'title')}
+              onReset={() => onChangeCustomization(withoutTextAdjustmentFields(customization, 'title'))}
+            >
+              <TextAdjustmentRows
+                idPrefix="title"
+                noun="del titular"
+                lineHeight={validLineHeight(customization.titleLineHeight)}
+                defaultLineHeight={TITLE_TEXT_DEFAULTS.lineHeight}
+                onLineHeight={(value) => setTextField('titleLineHeight', value)}
+                letterSpacing={validLetterSpacing(customization.titleLetterSpacing)}
+                defaultLetterSpacing={TITLE_TEXT_DEFAULTS.letterSpacingEm}
+                onLetterSpacing={(value) => setTextField('titleLetterSpacing', value)}
+                uppercase={customization.titleUppercase === true}
+                onUppercase={(checked) => setTextField('titleUppercase', checked ? true : undefined)}
+                italic={titleTextStyle(customization).fontStyle === 'italic'}
+                italicAvailable={titleItalicAvailable(customization)}
+                onItalic={(checked) => setTextField('titleItalic', checked ? true : undefined)}
+              />
+            </MoreOptionsSection>
+
+            {/* MÁS OPCIONES: BAJADA (plegado por defecto) */}
+            <MoreOptionsSection
+              title="Más opciones: Bajada"
+              description="Interlineado, espaciado, mayúsculas y cursiva de la bajada."
+              open={showSubtitleOptions}
+              onToggle={() => setShowSubtitleOptions((open) => !open)}
+              canReset={hasTextAdjustmentFields(customization, 'subtitle')}
+              onReset={() => onChangeCustomization(withoutTextAdjustmentFields(customization, 'subtitle'))}
+            >
+              <TextAdjustmentRows
+                idPrefix="subtitle"
+                noun="de la bajada"
+                lineHeight={validLineHeight(customization.subtitleLineHeight)}
+                defaultLineHeight={SUBTITLE_TEXT_DEFAULTS.lineHeight}
+                onLineHeight={(value) => setTextField('subtitleLineHeight', value)}
+                letterSpacing={validLetterSpacing(customization.subtitleLetterSpacing)}
+                defaultLetterSpacing={SUBTITLE_TEXT_DEFAULTS.letterSpacingEm}
+                onLetterSpacing={(value) => setTextField('subtitleLetterSpacing', value)}
+                uppercase={customization.subtitleUppercase === true}
+                onUppercase={(checked) => setTextField('subtitleUppercase', checked ? true : undefined)}
+                italic={shownSubtitleItalic(customization)}
+                italicAvailable={subtitleItalicAvailable(customization)}
+                onItalic={(checked) =>
+                  // Matching the "Cursiva Elegante" style needs no field: the key is removed.
+                  setTextField('subtitleItalic', checked === (customization.subtitleStyle === 'italic') ? undefined : checked)
+                }
+              />
+            </MoreOptionsSection>
+
+            {/* MÁS OPCIONES: CATEGORÍA (plegado por defecto) */}
+            <MoreOptionsSection
+              title="Más opciones: Categoría"
+              description="Tipografía propia para la categoría."
+              open={showCategoryOptions}
+              onToggle={() => setShowCategoryOptions((open) => !open)}
+              canReset={hasTextAdjustmentFields(customization, 'category')}
+              onReset={() => onChangeCustomization(withoutTextAdjustmentFields(customization, 'category'))}
+            >
+              <div className="space-y-1.5">
+                <label htmlFor="category-font" className="block text-[11px] font-bold text-brand-navy/60">
+                  Fuente de la categoría:
+                </label>
+                <select
+                  id="category-font"
+                  value={categoryFont ?? ''}
+                  onChange={(e) => setTextField('categoryFontFamily', e.target.value || undefined)}
+                  className="w-full rounded-md border border-brand-navy/15 bg-white px-2.5 py-1.5 text-xs text-brand-ink"
+                >
+                  <option value="">Como hoy (según el estilo de categoría)</option>
+                  {FONT_GROUPS.map((group) => (
+                    <optgroup key={group.category} label={group.label}>
+                      {group.fonts.map((font) => (
+                        <option key={font.id} value={font.id}>
+                          {font.label.split('(')[0].trim()}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </div>
+            </MoreOptionsSection>
 
             {/* MÁS OPCIONES: LINK DEL MEDIO (plegado por defecto) */}
             <div className="bg-brand-navy/5 border border-brand-navy/15 rounded-lg">

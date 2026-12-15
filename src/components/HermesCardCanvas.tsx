@@ -11,6 +11,14 @@ import { useFitScale } from '../hooks/useFitScale';
 import { getLogoBox, getPanelBackground } from '../utils/cardStyle';
 import { clampPan, computeImageFrame, panDeltaFromPixels } from '../utils/imageFraming';
 import { websiteLinkStyle } from '../utils/websiteLinkStyle';
+import {
+  categoryTextStyle,
+  subtitleTextStyle,
+  textStyleKey,
+  titleTextStyle,
+  SUBTITLE_TEXT_CLASS,
+  TITLE_TEXT_CLASS,
+} from '../utils/textAdjustments';
 
 export interface HermesCardCanvasProps {
   customization: HermesTemplateCustomization;
@@ -57,15 +65,27 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
   // Long headlines and subtitles shrink to fit their line limit instead of being cut with an ellipsis.
   const headlineRef = React.useRef<HTMLHeadingElement>(null);
   const subtitleRef = React.useRef<HTMLParagraphElement>(null);
+  // Optional line height / letter spacing / uppercase / italic: inline overrides only for set fields
+  // (none set = no inline style, today's classes). The fit measures the rendered element, so these
+  // styles are part of the measurement; their key re-runs the fit when they change.
+  const titleStyle = titleTextStyle(customization);
+  const subtitleStyle = subtitleTextStyle(customization);
   const fitDeps = [format, customization.fontFamily, customization.secondaryFontFamily, customization.subtitleStyle];
   const headlineScale = useFitScale(
     headlineRef,
-    [headline, customization.titleSize, customization.titleWeight, ...fitDeps],
+    [headline, customization.titleSize, customization.titleWeight, textStyleKey(titleStyle), ...fitDeps],
     { min: 0.6 }
   );
   const subtitleScale = useFitScale(
     subtitleRef,
-    [subtitle, customization.showSubtitle, customization.subtitleSize, customization.subtitleWeight, ...fitDeps],
+    [
+      subtitle,
+      customization.showSubtitle,
+      customization.subtitleSize,
+      customization.subtitleWeight,
+      textStyleKey(subtitleStyle),
+      ...fitDeps,
+    ],
     { min: 0.8 }
   );
   // Helper for font size mapping
@@ -146,21 +166,10 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
     }
   };
 
-  const getCategoryFontWeight = () => renderWeight(customization.fontFamily, getRequestedCategoryFontWeight());
-
-  const getRequestedCategoryFontWeight = () => {
-    switch (customization.categoryWeight) {
-      case 'normal':
-        return '500';
-      case 'semibold':
-        return '600';
-      case 'extrabold':
-        return '800';
-      case 'bold':
-      default:
-        return '700';
-    }
-  };
+  // Optional own category font (unset = today's: the headline font for the badge, monospace otherwise);
+  // the weight is resolved against the font that renders it, never a faux bold.
+  const categoryFont = categoryTextStyle(customization);
+  const getCategoryFontWeight = () => String(categoryFont.fontWeight);
 
   const logoBox = getLogoBox(customization.logoSize);
   const footerLogoBox = getLogoBox(customization.logoSize, 0.6);
@@ -415,6 +424,7 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
               className="px-3 py-1 text-white uppercase tracking-wider font-mono rounded-none"
               style={{
                 backgroundColor: customization.primaryColor,
+                fontFamily: categoryFont.fontFamily,
                 fontSize: getCategoryFontSize(),
                 fontWeight: getCategoryFontWeight(),
               }}
@@ -500,6 +510,7 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
                   className="px-3 py-1 text-white uppercase tracking-wider rounded-none"
                   style={{
                     backgroundColor: customization.primaryColor,
+                    fontFamily: categoryFont.fontFamily,
                     fontSize: getCategoryFontSize(),
                     fontWeight: getCategoryFontWeight(),
                   }}
@@ -514,6 +525,7 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
                   style={{
                     color: effectiveCategoryColor,
                     borderColor: customization.primaryColor,
+                    fontFamily: categoryFont.fontFamily,
                     fontSize: getCategoryFontSize(),
                     fontWeight: getCategoryFontWeight(),
                   }}
@@ -527,6 +539,7 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
                   className="uppercase tracking-wider font-mono"
                   style={{
                     color: effectiveCategoryColor,
+                    fontFamily: categoryFont.fontFamily,
                     fontSize: getCategoryFontSize(),
                     fontWeight: getCategoryFontWeight(),
                   }}
@@ -559,8 +572,9 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
           {/* HEADLINE / TITULAR */}
           <h2
             ref={headlineRef}
-            className={`leading-[1.18] tracking-tight rounded-none ${isStory ? 'line-clamp-4' : 'line-clamp-3'}`}
+            className={`${TITLE_TEXT_CLASS} rounded-none ${isStory ? 'line-clamp-4' : 'line-clamp-3'}`}
             style={{
+              ...titleStyle,
               ['--fit-scale' as string]: headlineScale,
               fontFamily: customization.fontFamily,
               fontWeight: getTitleFontWeight(),
@@ -577,7 +591,7 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
           {customization.showSubtitle && subtitle && (
             <p
               ref={subtitleRef}
-              className={`leading-snug rounded-none ${isStory ? 'line-clamp-3' : 'line-clamp-2'} ${
+              className={`${SUBTITLE_TEXT_CLASS} rounded-none ${isStory ? 'line-clamp-3' : 'line-clamp-2'} ${
                 customization.subtitleStyle === 'italic'
                   ? 'italic'
                   : customization.subtitleStyle === 'highlight'
@@ -587,6 +601,7 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
                   : 'font-normal opacity-95'
               }`}
               style={{
+                ...subtitleStyle,
                 ['--fit-scale' as string]: subtitleScale,
                 fontFamily: customization.secondaryFontFamily || customization.fontFamily,
                 fontWeight: getSubtitleFontWeight(),
