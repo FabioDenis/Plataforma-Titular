@@ -19,6 +19,7 @@ import {
   SUBTITLE_TEXT_CLASS,
   TITLE_TEXT_CLASS,
 } from '../utils/textAdjustments';
+import { highlightKey, highlightSpanStyle, needsHighlightRender, parseHighlights, stripHighlightMarkers } from '../utils/highlight';
 
 export interface HermesCardCanvasProps {
   customization: HermesTemplateCustomization;
@@ -70,7 +71,15 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
   // styles are part of the measurement; their key re-runs the fit when they change.
   const titleStyle = titleTextStyle(customization);
   const subtitleStyle = subtitleTextStyle(customization);
-  const fitDeps = [format, customization.fontFamily, customization.secondaryFontFamily, customization.subtitleStyle];
+  // Highlighted words ([[...]] in the text) render as inline spans; the marker/padding changes the width,
+  // so the highlight look is part of the fit key.
+  const fitDeps = [
+    format,
+    customization.fontFamily,
+    customization.secondaryFontFamily,
+    customization.subtitleStyle,
+    highlightKey(customization),
+  ];
   const headlineScale = useFitScale(
     headlineRef,
     [headline, customization.titleSize, customization.titleWeight, textStyleKey(titleStyle), ...fitDeps],
@@ -88,6 +97,21 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
     ],
     { min: 0.8 }
   );
+  // Text without markers renders exactly as before (the raw string, no spans).
+  const highlightStyle = highlightSpanStyle(customization);
+  const renderHighlighted = (text: string) =>
+    needsHighlightRender(text)
+      ? parseHighlights(text).map((segment, index) =>
+          segment.highlighted ? (
+            <span key={index} style={highlightStyle}>
+              {segment.text}
+            </span>
+          ) : (
+            <React.Fragment key={index}>{segment.text}</React.Fragment>
+          )
+        )
+      : text;
+
   // Helper for font size mapping
   const getTitleFontSize = () => {
     switch (customization.titleSize) {
@@ -338,7 +362,7 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
       >
         <img
           src={effectiveImage}
-          alt={headline}
+          alt={stripHighlightMarkers(headline)}
           crossOrigin="anonymous"
           draggable={false}
           className={imageFrame ? 'rounded-none' : 'w-full h-full object-cover rounded-none'}
@@ -584,7 +608,7 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
               textShadow: 'none',
             }}
           >
-            {headline}
+            {renderHighlighted(headline)}
           </h2>
 
           {/* SUBTITLE / BAJADA */}
@@ -612,7 +636,7 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
                 textShadow: 'none',
               }}
             >
-              {subtitle}
+              {renderHighlighted(subtitle)}
             </p>
           )}
 

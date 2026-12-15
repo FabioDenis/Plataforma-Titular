@@ -70,7 +70,123 @@ import {
   type TextAdjustmentFields,
 } from '../utils/textAdjustments';
 
+import {
+  HIGHLIGHT_STYLES,
+  hasHighlightFields,
+  highlightRange,
+  resolvedHighlight,
+  selectionHighlightState,
+  unhighlightRange,
+  validHighlightColor,
+  withHighlightField,
+  withoutHighlightFields,
+  type HighlightEdit,
+  type HighlightStyle,
+} from '../utils/highlight';
+
 const FONT_GROUPS = groupFontsByCategory(AVAILABLE_FONTS);
+
+const HIGHLIGHT_STYLE_LABELS: Record<HighlightStyle, string> = {
+  color: 'Color',
+  marker: 'Marcador',
+  underline: 'Subrayado',
+};
+
+/**
+ * Headline/subtitle textarea with "Resaltar" / "Quitar resaltado": the selected words are wrapped in
+ * [[...]] (shown as typed in the field, never on the card). The buttons read the textarea's own
+ * selection, which survives the blur of tapping a button on touch screens.
+ */
+const HighlightableTextarea: React.FC<{
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  rows: number;
+  placeholder: string;
+  noun: string;
+  ariaLabel?: string;
+}> = ({ id, value, onChange, rows, placeholder, noun, ariaLabel }) => {
+  const ref = React.useRef<HTMLTextAreaElement>(null);
+  const [selection, setSelection] = React.useState({ start: 0, end: 0 });
+  const pendingSelection = React.useRef<{ start: number; end: number } | null>(null);
+
+  const readSelection = () => {
+    const el = ref.current;
+    if (el) setSelection({ start: el.selectionStart ?? 0, end: el.selectionEnd ?? 0 });
+  };
+
+  // Restore the selection on the highlighted words once the new text is rendered.
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    const pending = pendingSelection.current;
+    if (!el || !pending) return;
+    pendingSelection.current = null;
+    el.focus();
+    el.setSelectionRange(pending.start, pending.end);
+    setSelection(pending);
+  }, [value]);
+
+  const { canHighlight, canRemove } = selectionHighlightState(value, selection.start, selection.end);
+
+  const apply = (edit: (raw: string, start: number, end: number) => HighlightEdit) => {
+    const el = ref.current;
+    const start = el?.selectionStart ?? selection.start;
+    const end = el?.selectionEnd ?? selection.end;
+    const result = edit(value, start, end);
+    if (!result.changed) return;
+    pendingSelection.current = { start: result.selectionStart, end: result.selectionEnd };
+    onChange(result.text);
+  };
+
+  const buttonClass =
+    'py-1 px-2.5 text-[11px] font-bold rounded-md border transition-all bg-white text-brand-navy/80 border-brand-navy/15 hover:text-brand-ink cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
+
+  return (
+    <>
+      <textarea
+        id={id}
+        ref={ref}
+        value={value}
+        onChange={(e) => {
+          onChange(e.target.value);
+          setSelection({ start: e.target.selectionStart ?? 0, end: e.target.selectionEnd ?? 0 });
+        }}
+        onSelect={readSelection}
+        onKeyUp={readSelection}
+        onMouseUp={readSelection}
+        rows={rows}
+        aria-label={ariaLabel}
+        aria-describedby={`${id}-highlight-hint`}
+        className="w-full rounded-md border border-brand-navy/15 bg-white p-2.5 text-xs text-brand-ink placeholder-brand-navy/40 focus:border-brand-primary focus:outline-hidden"
+        placeholder={placeholder}
+      />
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => apply(highlightRange)}
+          disabled={!canHighlight}
+          className={buttonClass}
+        >
+          Resaltar
+        </button>
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => apply(unhighlightRange)}
+          disabled={!canRemove}
+          className={buttonClass}
+        >
+          Quitar resaltado
+        </button>
+      </div>
+      <p id={`${id}-highlight-hint`} className="text-[10.5px] text-brand-navy/60">
+        Seleccioná palabras {noun} y tocá «Resaltar». En este campo quedan entre [[ ]]; los corchetes no se ven en la
+        placa ni en la imagen.
+      </p>
+    </>
+  );
+};
 
 const ITALIC_UNAVAILABLE = 'Cursiva no disponible en esta fuente';
 
@@ -351,6 +467,11 @@ export const HermesUnifiedEditorControls: React.FC<HermesUnifiedEditorControlsPr
     onChangeCustomization(withTextAdjustmentField(customization, key, value));
   const categoryFont = validCategoryFont(AVAILABLE_FONTS, customization.categoryFontFamily);
 
+  // Resaltado (palabras marcadas con [[ ]]): estilo y color opcionales, plegados en "Más opciones".
+  const [showHighlightOptions, setShowHighlightOptions] = React.useState(false);
+  const highlight = resolvedHighlight(customization);
+  const highlightColor = validHighlightColor(customization.highlightColor);
+
   const tabs = [
     { id: 'format', label: 'Formato', icon: Smartphone },
     { id: 'templates', label: 'Plantillas', icon: LayoutTemplate },
@@ -537,12 +658,15 @@ export const HermesUnifiedEditorControls: React.FC<HermesUnifiedEditorControlsPr
             {/* EDITABLE TITULAR (If provided) */}
             {onChangeHeadline && headline !== undefined && (
               <div className="bg-brand-navy/5 p-3 border border-brand-navy/15 rounded-lg space-y-2">
-                <label className="block text-xs font-bold text-brand-navy">Titular Principal:</label>
-                <textarea
+                <label htmlFor="headline-text" className="block text-xs font-bold text-brand-navy">
+                  Titular Principal:
+                </label>
+                <HighlightableTextarea
+                  id="headline-text"
                   value={headline}
-                  onChange={(e) => onChangeHeadline(e.target.value)}
+                  onChange={onChangeHeadline}
                   rows={3}
-                  className="w-full rounded-md border border-brand-navy/15 bg-white p-2.5 text-xs text-brand-ink placeholder-brand-navy/40 focus:border-brand-primary focus:outline-hidden"
+                  noun="del titular"
                   placeholder="Escribe el titular de la publicación..."
                 />
               </div>
@@ -595,11 +719,13 @@ export const HermesUnifiedEditorControls: React.FC<HermesUnifiedEditorControlsPr
               {customization.showSubtitle && (
                 <>
                   {onChangeSubtitle && subtitle !== undefined && (
-                    <textarea
+                    <HighlightableTextarea
+                      id="subtitle-text"
                       value={subtitle}
-                      onChange={(e) => onChangeSubtitle(e.target.value)}
+                      onChange={onChangeSubtitle}
                       rows={2}
-                      className="w-full rounded-md border border-brand-navy/15 bg-white p-2.5 text-xs text-brand-ink placeholder-brand-navy/40 focus:border-brand-primary focus:outline-hidden"
+                      noun="de la bajada"
+                      ariaLabel="Subtítulo / Bajada"
                       placeholder="Texto de la bajada o resumen..."
                     />
                   )}
@@ -655,6 +781,67 @@ export const HermesUnifiedEditorControls: React.FC<HermesUnifiedEditorControlsPr
                 </>
               )}
             </div>
+
+            {/* MÁS OPCIONES: RESALTADO (plegado por defecto) */}
+            <MoreOptionsSection
+              title="Más opciones: Resaltado"
+              description="Cómo se ven las palabras resaltadas del titular y la bajada."
+              open={showHighlightOptions}
+              onToggle={() => setShowHighlightOptions((open) => !open)}
+              canReset={hasHighlightFields(customization)}
+              onReset={() => onChangeCustomization(withoutHighlightFields(customization))}
+            >
+              <div className="space-y-1.5">
+                <span className="block text-[11px] font-bold text-brand-navy/60">Estilo del resaltado:</span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {HIGHLIGHT_STYLES.map((style) => (
+                    <button
+                      key={style}
+                      type="button"
+                      onClick={() =>
+                        // 'color' is the default look: no field is stored for it.
+                        onChangeCustomization(
+                          withHighlightField(customization, 'highlightStyle', style === 'color' ? undefined : style)
+                        )
+                      }
+                      aria-pressed={highlight.style === style}
+                      className={`py-1.5 text-[11px] font-bold rounded-md border transition-all ${
+                        highlight.style === style
+                          ? 'bg-brand-primary text-brand-ink border-brand-primary-deep'
+                          : 'bg-white text-brand-navy/80 border-brand-navy/15 hover:text-brand-ink'
+                      }`}
+                    >
+                      {HIGHLIGHT_STYLE_LABELS[style]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="block text-[11px] font-bold text-brand-navy/60">
+                  Color del resaltado{highlightColor ? ':' : ' (por defecto, el color primario):'}
+                </span>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={/^#[0-9a-f]{6}$/i.test(highlight.color) ? highlight.color : '#2563eb'}
+                    onChange={(e) => onChangeCustomization(withHighlightField(customization, 'highlightColor', e.target.value))}
+                    aria-label="Color del resaltado"
+                    className="h-7 w-8 rounded-md bg-transparent cursor-pointer border border-brand-navy/15"
+                  />
+                  <input
+                    type="text"
+                    value={customization.highlightColor ?? ''}
+                    placeholder={customization.primaryColor}
+                    onChange={(e) =>
+                      onChangeCustomization(withHighlightField(customization, 'highlightColor', e.target.value || undefined))
+                    }
+                    aria-label="Color del resaltado (hex)"
+                    className="w-full rounded-md border border-brand-navy/15 bg-white px-2 py-1 text-xs text-brand-ink font-mono"
+                  />
+                </div>
+              </div>
+            </MoreOptionsSection>
 
             {/* EDITABLE CATEGORÍA / SECCIÓN */}
             <div className="bg-brand-navy/5 p-3 border border-brand-navy/15 rounded-lg space-y-3">

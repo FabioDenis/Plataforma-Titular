@@ -107,6 +107,12 @@ export interface HermesTemplateCustomization {
   subtitleItalic?: boolean; // false quita la cursiva de subtitleStyle 'italic'
   categoryFontFamily?: string; // id de AVAILABLE_FONTS; sin valor = fuente de hoy de la categoría
 
+  // Palabras resaltadas del titular y la bajada (marcadas en el texto como [[palabras]]). Opcionales:
+  // sin valor, estilo 'color' con el primaryColor. Sin marcadores en el texto nada cambia.
+  // Ver src/utils/highlight.ts.
+  highlightStyle?: 'color' | 'marker' | 'underline';
+  highlightColor?: string; // hex
+
   // Link del medio (websiteText del pie). Opcionales: sin valor se ve como siempre
   // (monoespaciada 9.5px, peso 500, mayúsculas, blanco al 90%). Ver src/utils/websiteLinkStyle.ts.
   websiteFontFamily?: string; // id de AVAILABLE_FONTS
