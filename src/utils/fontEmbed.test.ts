@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { primaryFontFamily, selectFontFaces, extractFontUrls } from './fontEmbed';
 import { AVAILABLE_FONTS } from '../data/hermesOfficialTemplates';
 import { websiteLinkStyle } from './websiteLinkStyle';
+import { categoryTextStyle } from './textAdjustments';
 
 const GOOGLE_CSS = `
 /* cyrillic */
@@ -111,6 +112,19 @@ test('embeds the link font: the footer link renders its font inline, which the e
     const headline = primaryFontFamily(font.id === AVAILABLE_FONTS[0].id ? AVAILABLE_FONTS[1].id : AVAILABLE_FONTS[0].id);
     const faces = selectFontFaces(css, new Set([headline, primaryFontFamily(fontFamily!)]));
     assert.equal(faces.length, 2, font.id);
+    assert.ok(faces.some((face) => face.includes(`font-family: '${primaryFontFamily(font.id)}'`)), font.id);
+  }
+});
+
+test('embeds the category font: the category renders its own font inline, which the export reads from computed styles', () => {
+  const css = OFFERED_FAMILIES.map(latinFace).join('\n');
+  const headlineFont = AVAILABLE_FONTS[0].id;
+  for (const font of AVAILABLE_FONTS) {
+    const { fontFamily } = categoryTextStyle({ fontFamily: headlineFont, categoryWeight: 'bold', categoryFontFamily: font.id });
+    assert.equal(fontFamily, font.id);
+    const families = new Set([primaryFontFamily(headlineFont), primaryFontFamily(fontFamily!)]);
+    const faces = selectFontFaces(css, families);
+    assert.equal(faces.length, families.size, font.id);
     assert.ok(faces.some((face) => face.includes(`font-family: '${primaryFontFamily(font.id)}'`)), font.id);
   }
 });

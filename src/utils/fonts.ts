@@ -9,6 +9,8 @@ export interface FontOption {
   category: FontCategory;
   /** Upright weights the Google Fonts link of index.html loads for this family, ascending. */
   weights: readonly number[];
+  /** Italic weights the same link loads, ascending; omitted or empty = no italic face (italic is never synthesized). */
+  italicWeights?: readonly number[];
 }
 
 export interface FontGroup<T extends FontOption = FontOption> {
@@ -125,10 +127,11 @@ function expandWeight(value: string): number[] {
 }
 
 /**
- * Upright (non-italic) weights each Google Fonts css2 family in `html` loads, keyed by the lower-cased
- * family name. A family without axes loads only its 400 face.
+ * Weights each Google Fonts css2 family in `html` loads in one style (upright or italic), keyed by the
+ * lower-cased family name. A family without axes loads only its upright 400 face; a family without an
+ * `ital` axis loads no italic face.
  */
-export function googleFontsWeights(html: string): Map<string, number[]> {
+function googleFontsStyleWeights(html: string, italic: boolean): Map<string, number[]> {
   const result = new Map<string, number[]>();
   const hrefs = googleFontsHrefs(html);
   for (const href of hrefs) {
@@ -136,7 +139,7 @@ export function googleFontsWeights(html: string): Map<string, number[]> {
       const [rawName, axesSpec] = decodeURIComponent(spec.replace(/\+/g, ' ')).split(':');
       const name = rawName.toLowerCase();
       if (!axesSpec) {
-        result.set(name, [400]);
+        result.set(name, italic ? [] : [400]);
         continue;
       }
       const [axesList, tuples = ''] = axesSpec.split('@');
@@ -146,7 +149,8 @@ export function googleFontsWeights(html: string): Map<string, number[]> {
       const weights = new Set<number>();
       for (const tuple of tuples.split(';')) {
         const values = tuple.split(',');
-        if (ital >= 0 && values[ital] !== '0') continue;
+        const isItalic = ital >= 0 && values[ital] !== '0';
+        if (isItalic !== italic) continue;
         if (wght < 0) weights.add(400);
         else expandWeight(values[wght]).forEach((w) => weights.add(w));
       }
@@ -154,4 +158,14 @@ export function googleFontsWeights(html: string): Map<string, number[]> {
     }
   }
   return result;
+}
+
+/** Upright (non-italic) weights each Google Fonts css2 family in `html` loads, keyed by the lower-cased family name. */
+export function googleFontsWeights(html: string): Map<string, number[]> {
+  return googleFontsStyleWeights(html, false);
+}
+
+/** Italic weights each Google Fonts css2 family in `html` loads (empty when it loads no italic face). */
+export function googleFontsItalicWeights(html: string): Map<string, number[]> {
+  return googleFontsStyleWeights(html, true);
 }

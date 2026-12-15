@@ -8,6 +8,7 @@ import {
   savedFontOutsideList,
   googleFontsFamilies,
   googleFontsWeights,
+  googleFontsItalicWeights,
   matchFontWeight,
   effectiveFontWeight,
   pickAvailableWeight,
@@ -132,6 +133,40 @@ test('every offered font declares exactly the weights index.html loads for its f
   for (const font of AVAILABLE_FONTS) {
     assert.deepEqual([...font.weights], loaded.get(primaryFontFamily(font.id)), font.id);
   }
+});
+
+test('reads the italic weights each Google Fonts family loads', () => {
+  const html =
+    '<link href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Lato:ital,wght@0,300;0,700;1,400&family=Oswald:wght@400..700&family=DM+Sans:ital,opsz,wght@0,9..40,100..300;1,9..40,100..1000&family=Archivo:ital,wght@0,400..900;1,400..600&family=Foo:ital@0;1&display=swap" rel="stylesheet">';
+  assert.deepEqual(Object.fromEntries(googleFontsItalicWeights(html)), {
+    anton: [],
+    lato: [400],
+    oswald: [],
+    'dm sans': [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000],
+    archivo: [400, 500, 600],
+    foo: [400],
+  });
+});
+
+test('every offered font declares exactly the italic weights index.html loads for its family', () => {
+  const loaded = googleFontsItalicWeights(indexHtml);
+  for (const font of AVAILABLE_FONTS) {
+    assert.deepEqual([...(font.italicWeights ?? [])], loaded.get(primaryFontFamily(font.id)), font.id);
+  }
+  // Today's link: italic faces only for these families.
+  const withItalic = AVAILABLE_FONTS.filter((f) => (f.italicWeights ?? []).length > 0).map((f) => primaryFontFamily(f.id));
+  assert.deepEqual(withItalic.sort(), [
+    'archivo',
+    'dm sans',
+    'instrument sans',
+    'inter',
+    'lato',
+    'merriweather',
+    'montserrat',
+    'playfair display',
+    'poppins',
+    'roboto',
+  ]);
 });
 
 test('display fonts with a single face only offer 400', () => {
