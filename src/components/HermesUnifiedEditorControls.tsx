@@ -83,8 +83,98 @@ import {
   type HighlightEdit,
   type HighlightStyle,
 } from '../utils/highlight';
+import {
+  ACCENT_BAR_RANGE,
+  FRAME_RANGE,
+  LINE_LENGTHS,
+  LINE_POSITIONS,
+  LINE_STYLES,
+  TAG_MAX_LENGTH,
+  TAG_PRESETS,
+  hasGraphicFields,
+  resolvedGraphicElements,
+  withGraphicField,
+  withoutGraphicFields,
+  type DividerLineLength,
+  type DividerLinePosition,
+  type DividerLineStyle,
+  type GraphicElementFields,
+} from '../utils/graphicElements';
 
 const FONT_GROUPS = groupFontsByCategory(AVAILABLE_FONTS);
+
+const LINE_STYLE_LABELS: Record<DividerLineStyle, string> = { solid: 'Sólida', double: 'Doble', dotted: 'Punteada' };
+const LINE_LENGTH_LABELS: Record<DividerLineLength, string> = { short: 'Corta', medium: 'Media', full: 'Ancho completo' };
+const LINE_POSITION_LABELS: Record<DividerLinePosition, string> = {
+  'above-title': 'Arriba del titular',
+  'below-title': 'Debajo del titular',
+  'above-footer': 'Arriba del pie',
+};
+
+/** Row of mutually exclusive option buttons (aria-pressed marks the current one). */
+function OptionButtons<T extends string>(props: {
+  label: string;
+  options: readonly T[];
+  labels: Record<T, string>;
+  value: T;
+  onSelect: (value: T) => void;
+}) {
+  return (
+    <div className="space-y-1.5" role="group" aria-label={props.label}>
+      <span className="block text-[11px] font-bold text-brand-navy/60">{props.label}:</span>
+      <div className="grid grid-cols-3 gap-1.5">
+        {props.options.map((option) => (
+          <button
+            key={option}
+            type="button"
+            onClick={() => props.onSelect(option)}
+            aria-pressed={props.value === option}
+            className={`py-1.5 text-[11px] font-bold rounded-md border transition-all ${
+              props.value === option
+                ? 'bg-brand-primary text-brand-ink border-brand-primary-deep'
+                : 'bg-white text-brand-navy/80 border-brand-navy/15 hover:text-brand-ink'
+            }`}
+          >
+            {props.labels[option]}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Color picker plus hex field of an optional color; an empty hex field removes the stored color. */
+const OptionalColorRow: React.FC<{
+  label: string;
+  value: string | undefined;
+  shown: string;
+  placeholder: string;
+  onChange: (value: string | undefined) => void;
+}> = ({ label, value, shown, placeholder, onChange }) => (
+  <div className="space-y-1.5">
+    <span className="block text-[11px] font-bold text-brand-navy/60">
+      {label}
+      {value ? ':' : ' (por defecto, el color primario):'}
+    </span>
+    <div className="flex items-center gap-2">
+      <input
+        type="color"
+        value={/^#[0-9a-f]{6}$/i.test(shown) ? shown : '#2563eb'}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={label}
+        className="h-7 w-8 rounded-md bg-transparent cursor-pointer border border-brand-navy/15"
+      />
+      <input
+        type="text"
+        value={value ?? ''}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value || undefined)}
+        aria-label={`${label} (hex)`}
+        className="w-full rounded-md border border-brand-navy/15 bg-white px-2 py-1 text-xs text-brand-ink font-mono"
+      />
+    </div>
+  </div>
+);
 
 const HIGHLIGHT_STYLE_LABELS: Record<HighlightStyle, string> = {
   color: 'Color',
@@ -471,6 +561,14 @@ export const HermesUnifiedEditorControls: React.FC<HermesUnifiedEditorControlsPr
   const [showHighlightOptions, setShowHighlightOptions] = React.useState(false);
   const highlight = resolvedHighlight(customization);
   const highlightColor = validHighlightColor(customization.highlightColor);
+
+  // Elementos gráficos opcionales (Composición): un interruptor y 1-2 ajustes por elemento; el resto plegado.
+  const [showGraphicOptions, setShowGraphicOptions] = React.useState(false);
+  const graphic = resolvedGraphicElements(customization);
+  const setGraphicField = <K extends keyof GraphicElementFields>(key: K, value: GraphicElementFields[K]) =>
+    onChangeCustomization(withGraphicField(customization, key, value));
+  const switchClass = 'h-4 w-4 rounded-md border-brand-navy/15 bg-white text-brand-primary focus:ring-0';
+  const rangeClass = 'w-full h-1.5 bg-brand-navy/10 rounded-full accent-brand-primary cursor-pointer';
 
   const tabs = [
     { id: 'format', label: 'Formato', icon: Smartphone },
@@ -1750,9 +1848,207 @@ export const HermesUnifiedEditorControls: React.FC<HermesUnifiedEditorControlsPr
                     onChange={(e) => update({ dividerLineThickness: Number(e.target.value) })}
                     className="w-full h-1.5 bg-brand-navy/10 rounded-full accent-brand-primary cursor-pointer"
                   />
+                  <OptionButtons
+                    label="Estilo de la línea"
+                    options={LINE_STYLES}
+                    labels={LINE_STYLE_LABELS}
+                    value={graphic.lineStyle}
+                    // 'solid' is today's look: no field is stored for it.
+                    onSelect={(style) => setGraphicField('dividerLineStyle', style === 'solid' ? undefined : style)}
+                  />
                 </div>
               )}
             </div>
+
+            {/* BARRA DE ACENTO VERTICAL */}
+            <div className="bg-brand-navy/5 p-3 border border-brand-navy/15 rounded-lg space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-brand-navy">Barra de acento:</span>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={customization.showAccentBar === true}
+                    onChange={(e) => setGraphicField('showAccentBar', e.target.checked ? true : undefined)}
+                    aria-label="Mostrar barra de acento"
+                    className={switchClass}
+                  />
+                  <span className="text-[11px] font-bold text-brand-navy/80">Mostrar</span>
+                </label>
+              </div>
+              {customization.showAccentBar === true && (
+                <div className="space-y-2 pt-2 border-t border-brand-navy/15">
+                  <p className="text-[10.5px] text-brand-navy/60">
+                    Barra vertical al costado del texto (a la derecha si el titular está alineado a la derecha).
+                  </p>
+                  <div className="flex items-center justify-between text-xs font-bold text-brand-navy">
+                    <label htmlFor="accent-bar-width">Grosor de la barra:</label>
+                    <span className="font-mono text-brand-primary-deep">{graphic.accentBarWidth}px</span>
+                  </div>
+                  <input
+                    id="accent-bar-width"
+                    type="range"
+                    min={ACCENT_BAR_RANGE.min}
+                    max={ACCENT_BAR_RANGE.max}
+                    step={ACCENT_BAR_RANGE.step}
+                    value={graphic.accentBarWidth}
+                    onChange={(e) => setGraphicField('accentBarWidth', Number(e.target.value))}
+                    className={rangeClass}
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* MARCO DE LA PLACA */}
+            <div className="bg-brand-navy/5 p-3 border border-brand-navy/15 rounded-lg space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-brand-navy">Marco de la placa:</span>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={customization.showFrame === true}
+                    onChange={(e) => setGraphicField('showFrame', e.target.checked ? true : undefined)}
+                    aria-label="Mostrar marco de la placa"
+                    className={switchClass}
+                  />
+                  <span className="text-[11px] font-bold text-brand-navy/80">Mostrar</span>
+                </label>
+              </div>
+              {customization.showFrame === true && (
+                <div className="space-y-2 pt-2 border-t border-brand-navy/15">
+                  <p className="text-[10.5px] text-brand-navy/60">
+                    Borde alrededor de toda la placa; el contenido se corre hacia adentro para que nada quede tapado.
+                  </p>
+                  <div className="flex items-center justify-between text-xs font-bold text-brand-navy">
+                    <label htmlFor="frame-width">Grosor del marco:</label>
+                    <span className="font-mono text-brand-primary-deep">{graphic.frameWidth}px</span>
+                  </div>
+                  <input
+                    id="frame-width"
+                    type="range"
+                    min={FRAME_RANGE.min}
+                    max={FRAME_RANGE.max}
+                    step={FRAME_RANGE.step}
+                    value={graphic.frameWidth}
+                    onChange={(e) => setGraphicField('frameWidth', Number(e.target.value))}
+                    className={rangeClass}
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* ETIQUETA DESTACADA (BADGE) */}
+            <div className="bg-brand-navy/5 p-3 border border-brand-navy/15 rounded-lg space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-brand-navy">Etiqueta destacada:</span>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={customization.showTag === true}
+                    onChange={(e) => setGraphicField('showTag', e.target.checked ? true : undefined)}
+                    aria-label="Mostrar etiqueta destacada"
+                    className={switchClass}
+                  />
+                  <span className="text-[11px] font-bold text-brand-navy/80">Mostrar</span>
+                </label>
+              </div>
+              {customization.showTag === true && (
+                <div className="space-y-2 pt-2 border-t border-brand-navy/15">
+                  <label htmlFor="tag-text" className="block text-[11px] font-bold text-brand-navy/60">
+                    Texto de la etiqueta (arriba de la categoría, hasta {TAG_MAX_LENGTH} caracteres):
+                  </label>
+                  <input
+                    id="tag-text"
+                    type="text"
+                    maxLength={TAG_MAX_LENGTH}
+                    // Unset shows the suggestion; an emptied field is stored as '' so it stays empty (no tag).
+                    value={typeof customization.tagText === 'string' ? customization.tagText : graphic.tagText}
+                    onChange={(e) => setGraphicField('tagText', e.target.value)}
+                    aria-describedby={graphic.tagText ? undefined : 'tag-text-hint'}
+                    className="w-full rounded-md border border-brand-navy/15 bg-white px-2.5 py-1.5 text-xs text-brand-ink focus:border-brand-primary focus:outline-hidden"
+                  />
+                  {!graphic.tagText && (
+                    <p id="tag-text-hint" className="text-[10.5px] text-brand-navy/60">
+                      Sin texto no se muestra la etiqueta.
+                    </p>
+                  )}
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label="Textos sugeridos">
+                    {TAG_PRESETS.map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setGraphicField('tagText', preset)}
+                        aria-pressed={graphic.tagText === preset}
+                        className={`py-1 px-2.5 text-[11px] font-bold rounded-md border transition-all ${
+                          graphic.tagText === preset
+                            ? 'bg-brand-primary text-brand-ink border-brand-primary-deep'
+                            : 'bg-white text-brand-navy/80 border-brand-navy/15 hover:text-brand-ink'
+                        }`}
+                      >
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
+                  <OptionalColorRow
+                    label="Color de la etiqueta"
+                    value={customization.tagColor}
+                    shown={graphic.tagColor}
+                    placeholder={customization.primaryColor}
+                    onChange={(value) => setGraphicField('tagColor', value)}
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* MÁS OPCIONES: ELEMENTOS GRÁFICOS (plegado por defecto) */}
+            <MoreOptionsSection
+              title="Más opciones: Elementos gráficos"
+              description="Largo y posición de la línea y colores de la barra y del marco. «Restablecer» deja la línea como antes y quita barra, marco y etiqueta."
+              open={showGraphicOptions}
+              onToggle={() => setShowGraphicOptions((open) => !open)}
+              canReset={hasGraphicFields(customization)}
+              onReset={() => onChangeCustomization(withoutGraphicFields(customization))}
+            >
+              {customization.showDividerLine ? (
+                <>
+                  <OptionButtons
+                    label="Largo de la línea"
+                    options={LINE_LENGTHS}
+                    labels={LINE_LENGTH_LABELS}
+                    value={graphic.lineLength}
+                    onSelect={(length) => setGraphicField('dividerLineLength', length === 'short' ? undefined : length)}
+                  />
+                  <OptionButtons
+                    label="Posición de la línea"
+                    options={LINE_POSITIONS}
+                    labels={LINE_POSITION_LABELS}
+                    value={graphic.linePosition}
+                    onSelect={(position) =>
+                      setGraphicField('dividerLinePosition', position === 'above-title' ? undefined : position)
+                    }
+                  />
+                </>
+              ) : (
+                <p className="text-[10.5px] text-brand-navy/60">Activá la línea divisoria para elegir su largo y posición.</p>
+              )}
+              {customization.showAccentBar === true && (
+                <OptionalColorRow
+                  label="Color de la barra"
+                  value={customization.accentBarColor}
+                  shown={graphic.accentBarColor}
+                  placeholder={customization.primaryColor}
+                  onChange={(value) => setGraphicField('accentBarColor', value)}
+                />
+              )}
+              {customization.showFrame === true && (
+                <OptionalColorRow
+                  label="Color del marco"
+                  value={customization.frameColor}
+                  shown={graphic.frameColor}
+                  placeholder={customization.primaryColor}
+                  onChange={(value) => setGraphicField('frameColor', value)}
+                />
+              )}
+            </MoreOptionsSection>
           </div>
         )}
       </div>
