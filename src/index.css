@@ -346,6 +346,15 @@
   .sheet-panel {
     animation: sheet-up 0.2s ease-out;
   }
+
+  /* The sample cards of the welcome screen come up once, one after the other */
+  .welcome-card {
+    animation: sheet-up 0.5s ease-out backwards;
+  }
+
+  .welcome-card + .welcome-card {
+    animation-delay: 0.12s;
+  }
 }
 
 @media (width < 64rem) {

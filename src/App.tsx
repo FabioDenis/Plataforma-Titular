@@ -10,7 +10,7 @@ import { HistoryDrawer } from './components/HistoryDrawer';
 import { BrandingModal } from './components/BrandingModal';
 import { IntegrationsModal } from './components/IntegrationsModal';
 import { IdentitySection } from './components/IdentitySection';
-import { AuthModal } from './components/AuthModal';
+import { SplashScreen, WelcomeScreen } from './components/WelcomeScreen';
 import { AdminNewsroomsPanel } from './components/AdminNewsroomsPanel';
 import { EmailVerificationBanner } from './components/EmailVerificationBanner';
 import { TeamModal } from './components/TeamModal';
@@ -42,6 +42,25 @@ import { publicationStatus } from './utils/publications';
 import { Newspaper, CheckCircle2, Building2 } from 'lucide-react';
 
 const INSTALL_DISMISSED_KEY = 'titular_install_dismissed';
+/** Whether this device had a session: decides what to show in the second it takes to check it. */
+const HAD_SESSION_KEY = 'titular_had_session';
+
+function readFlag(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeFlag(key: string, value: boolean) {
+  try {
+    if (value) localStorage.setItem(key, '1');
+    else localStorage.removeItem(key);
+  } catch {
+    // Private mode: the app works the same, without remembering it.
+  }
+}
 
 function MainAppContent() {
   const {
@@ -50,8 +69,6 @@ function MainAppContent() {
     authFetch,
     isAdmin,
     logout,
-    isAuthModalOpen,
-    setIsAuthModalOpen,
   } = useAuth();
 
   const { organization } = useOrganization();
@@ -93,22 +110,12 @@ function MainAppContent() {
 
   const { isOnline, install } = usePwa();
   const [isInstallOpen, setIsInstallOpen] = useState(false);
-  const [isInstallDismissed, setIsInstallDismissed] = useState(() => {
-    try {
-      return localStorage.getItem(INSTALL_DISMISSED_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
+  const [isInstallDismissed, setIsInstallDismissed] = useState(() => readFlag(INSTALL_DISMISSED_KEY));
   const handleInstall =
     install === null ? undefined : () => (install === 'prompt' ? void promptInstall() : setIsInstallOpen(true));
   const handleDismissInstall = () => {
     setIsInstallDismissed(true);
-    try {
-      localStorage.setItem(INSTALL_DISMISSED_KEY, '1');
-    } catch {
-      // Private mode: it is offered again on the next visit.
-    }
+    writeFlag(INSTALL_DISMISSED_KEY, true);
   };
 
   useVisibleViewport(isMobile);
@@ -152,11 +159,7 @@ function MainAppContent() {
   };
 
   const handleProcessUrl = async (url: string) => {
-    if (!user) {
-      setIsAuthModalOpen(true);
-      return;
-    }
-
+    if (!user) return;
 
     try {
       setIsLoading(true);
@@ -219,11 +222,7 @@ function MainAppContent() {
   };
 
   const handleProcessText = async (text: string, title?: string, importType: 'text' | 'document' | 'image' = 'text') => {
-    if (!user) {
-      setIsAuthModalOpen(true);
-      return;
-    }
-
+    if (!user) return;
 
     try {
       setIsLoading(true);
@@ -377,6 +376,11 @@ function MainAppContent() {
     persist(workspace.saveBranding(next), 'No se pudo guardar la marca del medio.');
   };
 
+  const [hadSession] = useState(() => readFlag(HAD_SESSION_KEY));
+  useEffect(() => {
+    if (!isAuthLoading) writeFlag(HAD_SESSION_KEY, Boolean(user));
+  }, [isAuthLoading, user]);
+
   const organizationName = organization?.name || activeIdentity.name;
   const isTeamManager = Boolean(user && organization?.managerUid && organization.managerUid === user.uid);
   // The history entry carries the live published mark; the open one is a copy from when it was loaded.
@@ -394,6 +398,15 @@ function MainAppContent() {
       />
     </main>
   );
+
+  if (!user && !(isAuthLoading && hadSession)) {
+    return (
+      <>
+        {isAuthLoading ? <SplashScreen /> : <WelcomeScreen install={install} onPromptInstall={() => void promptInstall()} />}
+        <UpdateNotice />
+      </>
+    );
+  }
 
   return (
     <div className="app-shell min-h-screen text-brand-ink font-sans selection:bg-brand-primary selection:text-brand-ink flex flex-col justify-between">
@@ -431,7 +444,6 @@ function MainAppContent() {
             ) : (
               <PublicationsInbox
                 organizationName={user && organization ? organizationName : ''}
-                isSignedIn={isAuthLoading || Boolean(user)}
                 isReady={workspace.historyReady}
                 isOnline={isOnline}
                 onInstall={isInstallDismissed ? undefined : handleInstall}
@@ -439,7 +451,6 @@ function MainAppContent() {
                 publications={history}
                 generatingStep={isLoading ? loadingStep : null}
                 error={isNewOpen ? null : error}
-                onSignIn={() => setIsAuthModalOpen(true)}
                 onNew={() => setIsNewOpen(true)}
                 onOpen={handleOpenPublication}
                 onDelete={handleDeleteHistoryItem}
@@ -449,11 +460,9 @@ function MainAppContent() {
             <MobileTabBar
               activeView={activeView}
               onChangeView={setActiveView}
-              isSignedIn={isAuthLoading || Boolean(user)}
               isTeamManager={isTeamManager}
               onOpenTeam={() => setIsTeamOpen(true)}
               onOpenAccount={() => user && setIsAccountOpen(true)}
-              onSignIn={() => setIsAuthModalOpen(true)}
             />
             {user && currentArticle && currentPosts && (
               <PublicationDetail
@@ -600,11 +609,6 @@ function MainAppContent() {
           setActiveView('generator');
           handleProcessUrl(url);
         }}
-      />
-
-      <AuthModal
-        isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
       />
 
       <AdminNewsroomsPanel

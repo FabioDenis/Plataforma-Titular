@@ -11,6 +11,7 @@ Branch `feat/mobile-app-shell` (from `main` 11231aa). Design: `design/mobile-app
 - **S4** — Audit defects to remove on phones: the menu does not fit; the result appears out of sight; editing without seeing the card; tabs cut off; ISO dates; "Vaciar todo el historial" one tap away.
 - **S5** — Checks: `npm run lint` and `npm run test:unit` pass; new pure logic has unit tests listed in `test:unit`.
 - **S6** — PWA: "antes de subir esto, me gustaria hacer de titular una pwa". Installable, opens without connection, announces a new version, and keeps no newsroom data in the device cache.
+- **S7** — Sign-in: "el login mejoralo, al ingresar si no estas logeado, dice pega un link nosq y ahi ingresar, no es muy pantalla de presentacion eso".
 
 ## Tasks
 
@@ -21,6 +22,7 @@ Branch `feat/mobile-app-shell` (from `main` 11231aa). Design: `design/mobile-app
 | T3 | S1-S4 | inline — card-first editor, fixed-width card scaled to fit, tool sheets, share sheet | e1fd14f |
 | T4 | S1 | inline — installable app: manifest and icons | 014567a |
 | T5 | S6 | inline — service worker, offline states, update notice, install option | 148d6c6 |
+| T6 | S7 | inline — welcome screen with the sign-in, on phones and desktop | (this commit) |
 
 ## Log
 
@@ -45,3 +47,6 @@ Branch `feat/mobile-app-shell` (from `main` 11231aa). Design: `design/mobile-app
 - **L19** (decision): hand-written service worker, no new dependency. It caches only the build files; /api, Firebase and other origins always go to the network, which keeps the existing rule that newsroom data is never stored in the browser. Pages are network-first, so a deploy is never hidden by the cache.
 - **L20** (evidence): with the server stopped the app still opens; the cache holds 9 build files and no data; a second build replaced the cache and showed the update notice on the open pages; a cold start without any network explains itself; the install card and the iPhone steps were checked with simulated browser events. test:unit 277/277, build OK.
 - **L21** (not verified): installing on a real iPhone or Android, and saving to Photos from the installed app.
+- **L22** (user): "el login mejoralo, al ingresar si no estas logeado, dice pega un link nosq y ahi ingresar, no es muy pantalla de presentacion eso"
+- **L23** (decision): the welcome screen replaces the sign-in modal everywhere, because nothing works without an account and access is by invitation. The public generator form is no longer shown to visitors on desktop.
+- **L24** (evidence): checked at 390x780, 375x600, 430x800 and 1280x800; wrong password, password email form (not sent), install button on iPhone, and a device with a session never shows the sign-in. A successful sign-in was not repeated (it needs the user's password).

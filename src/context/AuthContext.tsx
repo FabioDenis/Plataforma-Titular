@@ -42,9 +42,7 @@ interface AuthContextType {
   organizationReady: boolean;
   bootstrapOrganization: BootstrapResponse['organization'] | null;
   isBillingOpen: boolean;
-  isAuthModalOpen: boolean;
   setIsBillingOpen: (open: boolean) => void;
-  setIsAuthModalOpen: (open: boolean) => void;
   refreshBillingProfile: () => Promise<void>;
   registerWithEmail: (email: string, pass: string) => Promise<void>;
   loginWithEmail: (email: string, pass: string) => Promise<void>;
@@ -69,7 +67,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [organizationReady, setOrganizationReady] = useState(false);
   const [bootstrapOrganization, setBootstrapOrganization] = useState<BootstrapResponse['organization'] | null>(null);
   const [isBillingOpen, setIsBillingOpen] = useState<boolean>(false);
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
   const registrationInProgressRef = useRef(false);
   const syncedUidRef = useRef<string | null>(null);
   const syncInFlightRef = useRef<{ uid: string; promise: Promise<void> } | null>(null);
@@ -263,7 +260,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     async (url: string, options: RequestInit = {}): Promise<Response> => {
       const auth = getClientAuth();
       if (!auth.currentUser) {
-        setIsAuthModalOpen(true);
         throw new Error('Debe iniciar sesión para utilizar las funciones de IA.');
       }
 
@@ -293,9 +289,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         organizationReady,
         bootstrapOrganization,
         isBillingOpen,
-        isAuthModalOpen,
         setIsBillingOpen,
-        setIsAuthModalOpen,
         refreshBillingProfile,
         registerWithEmail,
         loginWithEmail,

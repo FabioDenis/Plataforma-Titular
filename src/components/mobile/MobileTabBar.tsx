@@ -1,32 +1,26 @@
 import React from 'react';
-import { Inbox, LogIn, Palette, User, Users } from 'lucide-react';
+import { Inbox, Palette, User, Users } from 'lucide-react';
 
 interface MobileTabBarProps {
   activeView: 'generator' | 'identity';
   onChangeView: (view: 'generator' | 'identity') => void;
-  isSignedIn: boolean;
   isTeamManager: boolean;
   onOpenTeam: () => void;
   onOpenAccount: () => void;
-  onSignIn: () => void;
 }
 
 export const MobileTabBar: React.FC<MobileTabBarProps> = ({
   activeView,
   onChangeView,
-  isSignedIn,
   isTeamManager,
   onOpenTeam,
   onOpenAccount,
-  onSignIn,
 }) => {
   const tabs = [
     { label: 'Bandeja', icon: Inbox, onClick: () => onChangeView('generator'), isCurrent: activeView === 'generator' },
     { label: 'Identidad', icon: Palette, onClick: () => onChangeView('identity'), isCurrent: activeView === 'identity' },
     ...(isTeamManager ? [{ label: 'Equipo', icon: Users, onClick: onOpenTeam, isCurrent: false }] : []),
-    isSignedIn
-      ? { label: 'Cuenta', icon: User, onClick: onOpenAccount, isCurrent: false }
-      : { label: 'Ingresar', icon: LogIn, onClick: onSignIn, isCurrent: false },
+    { label: 'Cuenta', icon: User, onClick: onOpenAccount, isCurrent: false },
   ];
 
   return (

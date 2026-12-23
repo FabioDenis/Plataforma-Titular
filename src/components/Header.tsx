@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Download, History, Settings, LogOut, LogIn, Loader2, AlertCircle, ShieldCheck, Users } from 'lucide-react';
+import { Download, History, Settings, LogOut, Loader2, AlertCircle, ShieldCheck, Users } from 'lucide-react';
 import titularStudioLogo from '../assets/titular-studio-logo.png';
 import { OutletBranding, OrganizationIdentity } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -33,7 +33,7 @@ export const Header: React.FC<HeaderProps> = ({
   savedCount,
   onInstall,
 }) => {
-  const { user, loading: authLoading, isAdmin, setIsAuthModalOpen, logout } = useAuth();
+  const { user, loading: authLoading, isAdmin, logout } = useAuth();
   const { organization } = useOrganization();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const isTeamManager = Boolean(user && organization?.managerUid && organization.managerUid === user.uid);
@@ -222,16 +222,7 @@ export const Header: React.FC<HeaderProps> = ({
                 </div>
               )}
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setIsAuthModalOpen(true)}
-              className="flex items-center gap-1.5 rounded-md bg-brand-primary hover:bg-brand-primary-hover px-3.5 py-2 text-sm font-medium text-brand-ink transition-colors cursor-pointer shadow-xs shrink-0"
-            >
-              <LogIn className="h-3 w-3 shrink-0" />
-              <span>Ingresar</span>
-            </button>
-          )}
+          ) : null}
         </div>
       </div>
     </header>
