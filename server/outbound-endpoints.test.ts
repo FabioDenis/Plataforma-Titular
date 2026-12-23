@@ -60,6 +60,43 @@ test('extract and proxy-image reject requests without a session before any outbo
   assert.deepEqual(outbound.urls, []);
 });
 
+test('extract rejects a section page without asking the AI for an article', async () => {
+  const section = '<html><head><meta property="og:type" content="website"><title>Noticias de negocios</title></head><body><p>Una lista de notas.</p></body></html>';
+  const outbound = recordingFetch(() => new Response(section, { headers: { 'content-type': 'text/html' } }));
+  let aiCalls = 0;
+  const generateGeminiContent = (async () => { aiCalls += 1; throw new Error('unexpected AI call'); }) as any;
+  await withApp({ fetch: outbound.fetcher, generateGeminiContent }, async (baseUrl) => {
+    const response = await extract(baseUrl, { url: 'https://example.com/negocios/' });
+    assert.equal(response.status, 422);
+    assert.match((await response.json()).error, /portada o sección/);
+  });
+  assert.equal(aiCalls, 0);
+});
+
+test('extract reports a missing note without asking the AI to look for it', async () => {
+  const outbound = recordingFetch(() => new Response('Not found', { status: 404 }));
+  let aiCalls = 0;
+  const generateGeminiContent = (async () => { aiCalls += 1; throw new Error('unexpected AI call'); }) as any;
+  await withApp({ fetch: outbound.fetcher, generateGeminiContent }, async (baseUrl) => {
+    const response = await extract(baseUrl, { url: 'https://example.com/news/missing' });
+    assert.equal(response.status, 422);
+    assert.match((await response.json()).error, /no existe/);
+  });
+  assert.equal(aiCalls, 0);
+});
+
+test('extract never returns the summary as if it were the whole article', async () => {
+  const summary = 'Aumento de tarifas, cierre de empresas y datos que ya no nos pertenecerán.';
+  const html = `<html><head><meta property="og:type" content="article"><meta property="og:title" content="El acuerdo con Estados Unidos"><meta property="og:description" content="${summary}"></head><body></body></html>`;
+  const outbound = recordingFetch(() => new Response(html, { headers: { 'content-type': 'text/html' } }));
+  const authenticateRequest = (async () => { throw new Error('no session for the AI fallback'); }) as any;
+  await withApp({ fetch: outbound.fetcher, authenticateRequest }, async (baseUrl) => {
+    const response = await extract(baseUrl, { url: 'https://example.com/news/1' });
+    assert.notEqual(response.status, 200);
+    assert.equal((await response.json()).content, undefined);
+  });
+});
+
 test('extract still returns the scraped article for a signed-in user', async () => {
   const outbound = recordingFetch(() => new Response(ARTICLE_HTML, { headers: { 'content-type': 'text/html; charset=utf-8' } }));
   await withApp({ fetch: outbound.fetcher }, async (baseUrl) => {

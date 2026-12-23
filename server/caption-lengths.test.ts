@@ -240,7 +240,8 @@ test('accepted input bounds the whole prompt: fields outside the caps are never 
 
 test('the shared rules block keeps the generate-posts wording', () => {
   assert.ok(JOURNALISTIC_RULES.startsWith('REGLAS STRICTAS DE PERIODISMO Y EDICIÓN:\n1. NUNCA inventes información'));
-  assert.ok(JOURNALISTIC_RULES.endsWith('8. Prioriza siempre el dato o acontecimiento principal (la "pirámide invertida").'));
+  assert.ok(JOURNALISTIC_RULES.includes('8. Prioriza siempre el dato o acontecimiento principal (la "pirámide invertida").\n9. NUNCA completes con detalles'));
+  assert.equal(JOURNALISTIC_RULES.split('\n').length, 10);
 });
 
 // --- Route validation (no Firestore, no Gemini) ---

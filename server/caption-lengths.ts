@@ -25,7 +25,8 @@ export const JOURNALISTIC_RULES = `REGLAS STRICTAS DE PERIODISMO Y EDICIÓN:
 5. NUNCA emitas opiniones personales, valoraciones ideológicas o juicios de valor.
 6. NUNCA uses clickbait ni lenguaje sensacionalista o exagerado.
 7. Mantén un tono strictly alineado con la voz periodística de la organización.
-8. Prioriza siempre el dato o acontecimiento principal (la "pirámide invertida").`;
+8. Prioriza siempre el dato o acontecimiento principal (la "pirámide invertida").
+9. NUNCA completes con detalles habituales que la nota no dice. Si dice "un operativo", no escribas "operativo cerrojo"; si habla un solo especialista, no escribas "especialistas".`;
 
 export type CaptionLengths = Partial<Record<CaptionLengthNetwork, { short: string; medium: string }>>;
 export type LongCaptions = Record<CaptionLengthNetwork, { long: string }>;

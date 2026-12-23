@@ -336,7 +336,13 @@ test('extraction requires auth and its AI fallback is tracked without publicatio
   const generateGeminiContent: any = async (_request: unknown, dependencies: any) => {
     calls += 1;
     await dependencies.onAttempt(successfulAttempt());
-    return successfulResult(JSON.stringify({ title: 'Fallback article', content: 'This is enough fallback article content for validation.', publisher: 'Example', subtitle: '', category: 'General', publishedAt: '', author: '' }));
+    const text = JSON.stringify({ title: 'Fallback article', content: 'This is enough fallback article content for validation. '.repeat(4), publisher: 'Example', subtitle: '', category: 'General', publishedAt: '', author: '' });
+    // The SDK answers with a class instance, which Firestore rejects if it is stored as is.
+    class GenerateContentResponse {
+      text = text;
+      candidates = [{ groundingMetadata: { groundingChunks: [{ web: { title: calls === 1 ? 'example.com' : 'another-site.com', uri: 'https://vertexaisearch.cloud.google.com/x' } }] } }];
+    }
+    return { ...successfulResult(text), response: new GenerateContentResponse() };
   };
   const failingFetch: any = async () => { throw new Error('blocked'); };
   await withApp({ generateGeminiContent, fetch: failingFetch }, async (baseUrl) => {
@@ -349,8 +355,12 @@ test('extraction requires auth and its AI fallback is tracked without publicatio
     assert.equal(unauthenticatedFallback.status, 401);
     const fallback = await request(baseUrl, '/api/extract', identity, { body: { url: 'https://example.com/blocked-news' } });
     assert.equal(fallback.status, 200);
+    assert.equal((await fallback.json()).title, 'Fallback article');
+    // An answer the AI did not take from the outlet itself is not an extraction.
+    const ungrounded = await request(baseUrl, '/api/extract', identity, { body: { url: 'https://example.com/other-blocked-news' } });
+    assert.equal(ungrounded.status, 422);
   });
-  assert.equal(calls, 1);
+  assert.equal(calls, 2);
   const generation = (await getAdminDb().collection(`organizations/${identity.orgId}/aiGenerations`).get()).docs[0].data();
   assert.equal(generation.commercial, false);
   assert.equal((await getAdminDb().doc(`organizations/${identity.orgId}`).get()).data()!.publicationUsed, 0);
