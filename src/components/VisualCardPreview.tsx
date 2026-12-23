@@ -32,6 +32,7 @@ import { EDITOR_TABS, HermesUnifiedEditorControls } from './HermesUnifiedEditorC
 import { ScaledCard } from './mobile/ScaledCard';
 import { PreparedImage, ShareSheet } from './mobile/ShareSheet';
 import { buildCopyText } from '../utils/captionLengths';
+import { isIos } from '../pwa/pwa';
 import { exportCardToExactPng } from '../utils/imageExportHelper';
 
 interface VisualCardPreviewProps {
@@ -222,7 +223,11 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
       const dataUrl = await exportCurrentCard();
 
       if (!dataUrl) {
-        setFallbackNotice('Hubo un inconveniente al exportar la imagen. Intenta nuevamente.');
+        setFallbackNotice(
+          navigator.onLine
+            ? 'Hubo un inconveniente al exportar la imagen. Intenta nuevamente.'
+            : 'Sin conexión: vas a poder descargar la imagen cuando vuelva internet.'
+        );
         return;
       }
 
@@ -242,7 +247,8 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
   // Export the currently rendered card at its exact format resolution. Shared by the
   // download button, the social handoff and the direct publish modal.
   const exportCurrentCard = async (): Promise<string | null> => {
-    if (!cardRef.current) return null;
+    // Without connection the photo and the fonts cannot be embedded, and the image would come out incomplete.
+    if (!cardRef.current || !navigator.onLine) return null;
 
     try {
       return await exportCardToExactPng({
@@ -414,6 +420,11 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
   };
 
   const handleMobileDownload = async () => {
+    // iPhone saves images from its share menu, which needs the image ready before the tap.
+    if (isIos()) {
+      handleOpenShare();
+      return;
+    }
     onRequestActive?.();
     await nextPaint();
     await handleDownloadPNG();

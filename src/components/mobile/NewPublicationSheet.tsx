@@ -13,6 +13,7 @@ interface NewPublicationSheetProps {
   isLoading: boolean;
   loadingStep: string;
   error: string | null;
+  isOnline: boolean;
 }
 
 const COMING_SOON = [
@@ -33,6 +34,7 @@ export const NewPublicationSheet: React.FC<NewPublicationSheetProps> = ({
   isLoading,
   loadingStep,
   error,
+  isOnline,
 }) => {
   const [source, setSource] = useState<'url' | 'text'>('url');
   const [url, setUrl] = useState('');
@@ -61,7 +63,12 @@ export const NewPublicationSheet: React.FC<NewPublicationSheetProps> = ({
 
   return (
     <BottomSheet isOpen={isOpen} onClose={onClose} title={source === 'url' ? 'Nueva publicación' : 'Texto o comunicado'}>
-      {error && !isLoading && (
+      {!isOnline && !isLoading && (
+        <p role="status" className="mb-3 rounded-xl bg-brand-navy p-3 text-sm text-white">
+          Sin conexión. Podés dejar el link o el texto escrito y generar cuando vuelva.
+        </p>
+      )}
+      {error && isOnline && !isLoading && (
         <p role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
           {error}
         </p>
@@ -105,7 +112,7 @@ export const NewPublicationSheet: React.FC<NewPublicationSheetProps> = ({
                 Pegar
               </button>
             </div>
-            <button type="submit" disabled={!url.trim()} className={`mt-3 ${primaryButton}`}>
+            <button type="submit" disabled={!url.trim() || !isOnline} className={`mt-3 ${primaryButton}`}>
               Generar publicación
             </button>
           </form>
@@ -153,6 +160,7 @@ export const NewPublicationSheet: React.FC<NewPublicationSheetProps> = ({
                   <button
                     type="button"
                     onClick={() => onSelectSample(sample)}
+                    disabled={!isOnline}
                     className="min-h-14 w-full cursor-pointer py-2 text-left"
                   >
                     <span className="block text-sm font-semibold text-brand-ink">{sample.title}</span>
@@ -192,7 +200,7 @@ export const NewPublicationSheet: React.FC<NewPublicationSheetProps> = ({
             onChange={(e) => setText(e.target.value)}
             className="mt-1.5 w-full resize-none rounded-xl border border-brand-navy/25 bg-white p-3.5 leading-relaxed text-brand-ink"
           />
-          <button type="submit" disabled={!text.trim()} className={`mt-2 ${primaryButton}`}>
+          <button type="submit" disabled={!text.trim() || !isOnline} className={`mt-2 ${primaryButton}`}>
             Generar publicación
           </button>
         </form>

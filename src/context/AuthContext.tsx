@@ -170,6 +170,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => unsubscribe();
   }, [refreshBillingProfile, syncAccount]);
 
+  // An app opened without connection could not load the profile (plan, admin access); it does when it comes back.
+  useEffect(() => {
+    const handleOnline = () => void refreshBillingProfile();
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, [refreshBillingProfile]);
+
   const registerWithEmail = async (email: string, pass: string) => {
     const auth = getClientAuth();
     let userCredential;

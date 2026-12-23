@@ -317,6 +317,16 @@
   padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
 }
 
+.update-notice {
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+}
+
+@media (width < 64rem) {
+  .update-notice {
+    bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+}
+
 .safe-top {
   padding-top: env(safe-area-inset-top);
 }

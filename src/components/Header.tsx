@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { History, Settings, LogOut, LogIn, Loader2, AlertCircle, ShieldCheck, Users } from 'lucide-react';
+import { Download, History, Settings, LogOut, LogIn, Loader2, AlertCircle, ShieldCheck, Users } from 'lucide-react';
 import titularStudioLogo from '../assets/titular-studio-logo.png';
 import { OutletBranding, OrganizationIdentity } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -17,6 +17,8 @@ interface HeaderProps {
   /** Opens the team screen; shown only to the manager of the active newsroom. */
   onOpenTeam?: () => void;
   savedCount: number;
+  /** Present when the browser can install the app. */
+  onInstall?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -29,6 +31,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenAdmin,
   onOpenTeam,
   savedCount,
+  onInstall,
 }) => {
   const { user, loading: authLoading, isAdmin, setIsAuthModalOpen, logout } = useAuth();
   const { organization } = useOrganization();
@@ -187,6 +190,20 @@ export const Header: React.FC<HeaderProps> = ({
                       >
                         <ShieldCheck className="h-3.5 w-3.5 text-amber-400 shrink-0" />
                         <span>Panel de Administrador</span>
+                      </button>
+                    )}
+
+                    {onInstall && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsUserMenuOpen(false);
+                          onInstall();
+                        }}
+                        className="w-full flex items-center gap-2 rounded px-2.5 py-1.5 text-xs text-brand-navy/80 hover:bg-brand-navy/5 hover:text-brand-navy cursor-pointer"
+                      >
+                        <Download className="h-3.5 w-3.5 text-brand-navy/60 shrink-0" />
+                        <span>Instalar la app</span>
                       </button>
                     )}
 

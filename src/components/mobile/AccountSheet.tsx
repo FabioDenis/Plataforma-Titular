@@ -1,5 +1,5 @@
 import React from 'react';
-import { LogOut, Settings, ShieldCheck, Users } from 'lucide-react';
+import { Download, LogOut, Settings, ShieldCheck, Users } from 'lucide-react';
 import { BottomSheet } from './BottomSheet';
 
 interface AccountSheetProps {
@@ -12,6 +12,8 @@ interface AccountSheetProps {
   onOpenTeam?: () => void;
   /** Present only for platform administrators. */
   onOpenAdmin?: () => void;
+  /** Present when the app can be installed from here. */
+  onInstall?: () => void;
   onSignOut: () => void;
 }
 
@@ -23,12 +25,14 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({
   onOpenBranding,
   onOpenTeam,
   onOpenAdmin,
+  onInstall,
   onSignOut,
 }) => {
   const options = [
     { label: 'Configurar organización', icon: Settings, action: onOpenBranding },
     ...(onOpenTeam ? [{ label: 'Equipo del medio', icon: Users, action: onOpenTeam }] : []),
     ...(onOpenAdmin ? [{ label: 'Panel de administrador', icon: ShieldCheck, action: onOpenAdmin }] : []),
+    ...(onInstall ? [{ label: 'Instalar la app', icon: Download, action: onInstall }] : []),
     { label: 'Cerrar sesión', icon: LogOut, action: onSignOut },
   ];
 

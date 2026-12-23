@@ -20,6 +20,10 @@ import { MobileTabBar } from './components/mobile/MobileTabBar';
 import { NewPublicationSheet } from './components/mobile/NewPublicationSheet';
 import { PublicationDetail } from './components/mobile/PublicationDetail';
 import { PublicationsInbox } from './components/mobile/PublicationsInbox';
+import { InstallSheet } from './components/mobile/InstallSheet';
+import { UpdateNotice } from './components/UpdateNotice';
+import { promptInstall, usePwa } from './pwa/pwa';
+import { requestErrorMessage } from './utils/requestError';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { OrganizationProvider, useOrganization } from './context/OrganizationContext';
 import {
@@ -36,6 +40,8 @@ import { useBackToClose, useIsMobile, useVisibleViewport } from './hooks/useMobi
 import { CaptionPlatform } from './utils/captionLengths';
 import { publicationStatus } from './utils/publications';
 import { Newspaper, CheckCircle2, Building2 } from 'lucide-react';
+
+const INSTALL_DISMISSED_KEY = 'titular_install_dismissed';
 
 function MainAppContent() {
   const {
@@ -85,9 +91,30 @@ function MainAppContent() {
   const isMobileRef = useRef(isMobile);
   isMobileRef.current = isMobile;
 
+  const { isOnline, install } = usePwa();
+  const [isInstallOpen, setIsInstallOpen] = useState(false);
+  const [isInstallDismissed, setIsInstallDismissed] = useState(() => {
+    try {
+      return localStorage.getItem(INSTALL_DISMISSED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const handleInstall =
+    install === null ? undefined : () => (install === 'prompt' ? void promptInstall() : setIsInstallOpen(true));
+  const handleDismissInstall = () => {
+    setIsInstallDismissed(true);
+    try {
+      localStorage.setItem(INSTALL_DISMISSED_KEY, '1');
+    } catch {
+      // Private mode: it is offered again on the next visit.
+    }
+  };
+
   useVisibleViewport(isMobile);
-  useBackToClose(isMobile && (isNewOpen || isAccountOpen || isResultOpen), () => {
+  useBackToClose(isMobile && (isNewOpen || isAccountOpen || isResultOpen || isInstallOpen), () => {
     setIsNewOpen(false);
+    setIsInstallOpen(false);
     setIsAccountOpen(false);
     setIsResultOpen(false);
   });
@@ -184,7 +211,7 @@ function MainAppContent() {
       persist(workspace.addHistoryItem(newResult, true), 'No se pudo guardar la noticia en el historial del medio.');
     } catch (err: any) {
       console.error('Processing error:', err);
-      setError(err.message || 'Ocurrió un error inesperado durante la generación.');
+      setError(requestErrorMessage(err, 'Ocurrió un error inesperado durante la generación.', navigator.onLine));
     } finally {
       setIsLoading(false);
       setLoadingStep('');
@@ -249,7 +276,7 @@ function MainAppContent() {
       persist(workspace.addHistoryItem(newResult), 'No se pudo guardar la noticia en el historial del medio.');
     } catch (err: any) {
       console.error('Processing text error:', err);
-      setError(err.message || 'Ocurrió un error inesperado durante el procesamiento.');
+      setError(requestErrorMessage(err, 'Ocurrió un error inesperado durante el procesamiento.', navigator.onLine));
     } finally {
       setIsLoading(false);
       setLoadingStep('');
@@ -384,7 +411,14 @@ function MainAppContent() {
             onOpenAdmin={() => setIsAdminModalOpen(true)}
             onOpenTeam={() => setIsTeamOpen(true)}
             savedCount={history.length}
+            onInstall={install === 'prompt' ? handleInstall : undefined}
           />
+        )}
+
+        {!isMobile && !isOnline && (
+          <p role="status" className="bg-brand-navy px-4 py-2.5 text-center text-sm text-white">
+            Sin conexión. Podés seguir editando lo que tengas abierto; para generar y descargar hace falta internet.
+          </p>
         )}
 
         <AdminWorkspaceBanner />
@@ -396,9 +430,12 @@ function MainAppContent() {
               <div className="pb-24">{identityView}</div>
             ) : (
               <PublicationsInbox
-                organizationName={user ? organizationName : ''}
+                organizationName={user && organization ? organizationName : ''}
                 isSignedIn={isAuthLoading || Boolean(user)}
                 isReady={workspace.historyReady}
+                isOnline={isOnline}
+                onInstall={isInstallDismissed ? undefined : handleInstall}
+                onDismissInstall={handleDismissInstall}
                 publications={history}
                 generatingStep={isLoading ? loadingStep : null}
                 error={isNewOpen ? null : error}
@@ -441,7 +478,9 @@ function MainAppContent() {
               isLoading={isLoading}
               loadingStep={loadingStep}
               error={error}
+              isOnline={isOnline}
             />
+            <InstallSheet isOpen={isInstallOpen} onClose={() => setIsInstallOpen(false)} />
             <AccountSheet
               isOpen={isAccountOpen}
               onClose={() => setIsAccountOpen(false)}
@@ -450,6 +489,7 @@ function MainAppContent() {
               onOpenBranding={() => setIsBrandingOpen(true)}
               onOpenTeam={isTeamManager ? () => setIsTeamOpen(true) : undefined}
               onOpenAdmin={isAdmin ? () => setIsAdminModalOpen(true) : undefined}
+              onInstall={handleInstall}
               onSignOut={() => void logout()}
             />
           </>
@@ -574,6 +614,8 @@ function MainAppContent() {
       />
 
       <TeamModal isOpen={isTeamOpen} onClose={() => setIsTeamOpen(false)} />
+
+      <UpdateNotice />
     </div>
   );
 }

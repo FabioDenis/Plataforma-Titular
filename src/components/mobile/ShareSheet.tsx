@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Check, Copy, Download, Facebook, Instagram, Loader2, RotateCcw, Send, Share2 } from 'lucide-react';
+import { isIos } from '../../pwa/pwa';
 import { BottomSheet } from './BottomSheet';
 
 type Platform = 'instagram' | 'facebook';
@@ -63,6 +64,17 @@ export const ShareSheet: React.FC<ShareSheetProps> = ({
     }
   };
 
+  // On iPhone a download ends in Files, or nowhere from the installed app; its share menu saves to Photos.
+  const savesToPhotos = canShareNatively && isIos();
+  const handleSaveToPhotos = async () => {
+    if (image.status !== 'ready') return;
+    try {
+      await navigator.share({ files: [image.file] });
+    } catch (err: any) {
+      if (err?.name !== 'AbortError') setNotice('No se pudo abrir el menú para guardar la imagen. Probá de nuevo.');
+    }
+  };
+
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(text);
@@ -100,7 +112,7 @@ export const ShareSheet: React.FC<ShareSheetProps> = ({
       )}
       {image.status === 'failed' && (
         <div role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
-          No se pudo preparar la imagen de la placa.
+          {navigator.onLine ? 'No se pudo preparar la imagen de la placa.' : 'Sin conexión: la imagen se prepara cuando vuelva internet.'}
           <button
             type="button"
             onClick={onRetryImage}
@@ -135,8 +147,8 @@ export const ShareSheet: React.FC<ShareSheetProps> = ({
 
       <ul className="mt-3 divide-y divide-brand-navy/10 border-t border-brand-navy/10">
         <li>
-          <button type="button" onClick={onDownload} disabled={image.status !== 'ready'} className={rowButton}>
-            <Download className="h-5 w-5 shrink-0 text-brand-navy/70" /> Descargar imagen
+          <button type="button" onClick={savesToPhotos ? handleSaveToPhotos : onDownload} disabled={image.status !== 'ready'} className={rowButton}>
+            <Download className="h-5 w-5 shrink-0 text-brand-navy/70" /> {savesToPhotos ? 'Guardar en Fotos (elegí “Guardar imagen”)' : 'Descargar imagen'}
           </button>
         </li>
         <li>

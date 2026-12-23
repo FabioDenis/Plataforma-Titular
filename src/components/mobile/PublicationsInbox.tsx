@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Loader2, MoreVertical, Newspaper, Plus, Search, Send, Trash2, Undo2 } from 'lucide-react';
+import { Download, Loader2, MoreVertical, Newspaper, Plus, Search, Send, Trash2, Undo2, WifiOff, X } from 'lucide-react';
 import titularStudioLogo from '../../assets/titular-studio-logo.png';
 import { GeneratedNewsResult } from '../../types';
 import { filterPublications, PublicationFilter, publicationStatus, relativeTime } from '../../utils/publications';
@@ -18,6 +18,10 @@ interface PublicationsInboxProps {
   organizationName: string;
   isSignedIn: boolean;
   isReady: boolean;
+  isOnline: boolean;
+  /** Offers installing the app; absent when it is installed, not possible or already declined. */
+  onInstall?: () => void;
+  onDismissInstall: () => void;
   publications: GeneratedNewsResult[];
   /** Current step while a publication is being generated, or null. */
   generatingStep: string | null;
@@ -33,6 +37,9 @@ export const PublicationsInbox: React.FC<PublicationsInboxProps> = ({
   organizationName,
   isSignedIn,
   isReady,
+  isOnline,
+  onInstall,
+  onDismissInstall,
   publications,
   generatingStep,
   error,
@@ -71,6 +78,34 @@ export const PublicationsInbox: React.FC<PublicationsInboxProps> = ({
         <p role="alert" className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
           {error}
         </p>
+      )}
+
+      {!isOnline && (
+        <p role="status" className="mt-3 flex items-start gap-2.5 rounded-xl bg-brand-navy p-3 text-sm text-white">
+          <WifiOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          Sin conexión. Podés seguir editando lo que tengas abierto; para generar y descargar hace falta internet.
+        </p>
+      )}
+
+      {onInstall && isSignedIn && (
+        <div className="mt-3 flex items-center gap-1 rounded-2xl border border-brand-navy/15 bg-white pl-4">
+          <Download className="h-5 w-5 shrink-0 text-brand-primary-deep" aria-hidden="true" />
+          <button
+            type="button"
+            onClick={onInstall}
+            className="min-h-12 flex-1 cursor-pointer px-2 text-left text-sm font-bold text-brand-ink"
+          >
+            Instalá Titular en tu celular
+          </button>
+          <button
+            type="button"
+            onClick={onDismissInstall}
+            aria-label="No instalar por ahora"
+            className="flex h-12 w-11 shrink-0 cursor-pointer items-center justify-center text-brand-navy/80"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
       )}
 
       {!isSignedIn ? (
@@ -129,7 +164,9 @@ export const PublicationsInbox: React.FC<PublicationsInboxProps> = ({
             </p>
           )}
 
-          {!isReady ? (
+          {!isOnline && publications.length === 0 ? (
+            <p className="mt-10 text-center text-base text-brand-navy">Tus publicaciones aparecen cuando vuelva la conexión.</p>
+          ) : !isReady ? (
             <div role="status" aria-label="Cargando publicaciones" className="mt-4 space-y-3">
               {[0, 1, 2].map((row) => (
                 <div key={row} className="h-24 rounded-2xl bg-brand-navy/5 motion-safe:animate-pulse" />

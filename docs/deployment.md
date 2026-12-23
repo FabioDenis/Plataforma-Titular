@@ -119,6 +119,15 @@ Do **not** migrate or recreate the database.
 3. `Cache-Control: immutable` for hashed `/assets/**`, `no-cache` for `/index.html`.
 
 Deploy frontend: `npm run build:frontend && npx firebase deploy --only hosting`
+
+The frontend is an installable app (PWA). Each build writes `dist/sw.js`, a service worker that stores only the files
+of that build so the app opens without connection; `/api`, Firebase and newsroom data are never cached (`pwa/sw.js`).
+Pages are network-first, so a deploy is visible on the next visit, and an app left open offers to update.
+
+- `sw.js` exists only in production builds. To try it locally: `npm run build` and then
+  `NODE_ENV=production SERVE_STATIC=true PORT=3107 node dist/server.cjs`.
+- To retire it, deploy a `sw.js` that unregisters itself and deletes the `titular-*` caches. Only removing the file is not
+  enough: Hosting answers unknown paths with `index.html` and installed apps keep the last worker.
 (requires `firebase login`).
 
 ## 5. Environment variables — classification (Phase 8)
