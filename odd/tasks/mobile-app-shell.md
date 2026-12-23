@@ -10,6 +10,7 @@ Branch `feat/mobile-app-shell` (from `main` 11231aa). Design: `design/mobile-app
 - **S3** — The generator stays: "tambien seguir manteniendo esto de la generacion de publicaciones con las plantillas tal cual".
 - **S4** — Audit defects to remove on phones: the menu does not fit; the result appears out of sight; editing without seeing the card; tabs cut off; ISO dates; "Vaciar todo el historial" one tap away.
 - **S5** — Checks: `npm run lint` and `npm run test:unit` pass; new pure logic has unit tests listed in `test:unit`.
+- **S6** — PWA: "antes de subir esto, me gustaria hacer de titular una pwa". Installable, opens without connection, announces a new version, and keeps no newsroom data in the device cache.
 
 ## Tasks
 
@@ -19,6 +20,7 @@ Branch `feat/mobile-app-shell` (from `main` 11231aa). Design: `design/mobile-app
 | T2 | S1-S4 | inline — inbox, new-publication sheet, tab bar, account sheet, back button | 70e0840 |
 | T3 | S1-S4 | inline — card-first editor, fixed-width card scaled to fit, tool sheets, share sheet | e1fd14f |
 | T4 | S1 | inline — installable app: manifest and icons | 014567a |
+| T5 | S6 | inline — service worker, offline states, update notice, install option | 148d6c6 |
 
 ## Log
 
@@ -39,3 +41,7 @@ Branch `feat/mobile-app-shell` (from `main` 11231aa). Design: `design/mobile-app
 - **L15** (fixed, cd181f6): the exported PNG had smaller text than the preview (html-to-image rounds font sizes down); long headlines could end in "…" or shrink more than needed after a template change.
 - **L16** (fixed, ae3073c, 985a28b): hidden photo upload on phones, sign-in flash, result out of view on desktop, previous link kept in the new-publication sheet.
 - **L17** (limits): outlets that block automated access (La Voz answers 403) need the text pasted; impersonating another client was ruled out. The news photo is never fetched, by an existing platform policy. Identity > Templates keeps the old layout on phones.
+- **L18** (user): "antes de subir esto, me gustaria hacer de titular una pwa"
+- **L19** (decision): hand-written service worker, no new dependency. It caches only the build files; /api, Firebase and other origins always go to the network, which keeps the existing rule that newsroom data is never stored in the browser. Pages are network-first, so a deploy is never hidden by the cache.
+- **L20** (evidence): with the server stopped the app still opens; the cache holds 9 build files and no data; a second build replaced the cache and showed the update notice on the open pages; a cold start without any network explains itself; the install card and the iPhone steps were checked with simulated browser events. test:unit 277/277, build OK.
+- **L21** (not verified): installing on a real iPhone or Android, and saving to Photos from the installed app.
