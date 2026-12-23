@@ -15,10 +15,10 @@ Branch `feat/mobile-app-shell` (from `main` 11231aa). Design: `design/mobile-app
 
 | ID | Specs | Route | Commit |
 |---|---|---|---|
-| T1 | S2, S4, S5 | inline — pure logic: publication status, filters, relative and article dates, card fit; persisted "published" mark | pending |
-| T2 | S1-S4 | inline — inbox, new-publication sheet, tab bar, account sheet, back button | pending |
-| T3 | S1-S4 | inline — card-first editor, fixed-width card scaled to fit, tool sheets, share sheet | pending |
-| T4 | S1 | inline — installable app: manifest and icons | pending |
+| T1 | S2, S4, S5 | inline — pure logic: publication status, filters, relative and article dates, card fit; persisted "published" mark | 46f1c9b |
+| T2 | S1-S4 | inline — inbox, new-publication sheet, tab bar, account sheet, back button | 70e0840 |
+| T3 | S1-S4 | inline — card-first editor, fixed-width card scaled to fit, tool sheets, share sheet | e1fd14f |
+| T4 | S1 | inline — installable app: manifest and icons | 014567a |
 
 ## Log
 
@@ -32,3 +32,4 @@ Branch `feat/mobile-app-shell` (from `main` 11231aa). Design: `design/mobile-app
 - **L8** (evidence): browser check at 390px: headline edits show on the card at once and survive going back; caption edits reach the share sheet; a failed generation keeps the typed link; the back button closes sheets and the editor without leaving the app. A full generation and the "Publicada" mark were run with simulated API answers and Firestore blocked, so nothing was written to the newsroom.
 - **L9** (behavior change on desktop): "Publicar" now copies the caption shown on screen, edits included; before, it copied the generated one. Article dates in ISO format are shown as readable dates.
 - **L10** (not verified): a real phone (native share menu, on-screen keyboard, installing the app) and a real Gemini generation from the phone screens.
+- **L11** (evidence): lint clean, test:unit 244/244, test:emulator 113/113, build OK. Review assessment for main..HEAD: medium, not due (under_budget).
