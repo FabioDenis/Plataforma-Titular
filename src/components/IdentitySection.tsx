@@ -163,7 +163,7 @@ export const IdentitySection: React.FC<IdentitySectionProps> = ({
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 space-y-5 text-brand-ink">
       {/* Notification Toast */}
       {notification && (
-        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-lg bg-white border border-brand-navy/15 px-3.5 py-2.5 text-xs text-brand-ink shadow-raised animate-fade-in">
+        <div className="fixed bottom-24 lg:bottom-5 right-5 z-50 flex items-center gap-2 rounded-lg bg-white border border-brand-navy/15 px-3.5 py-2.5 text-xs text-brand-ink shadow-raised animate-fade-in">
           <CheckCircle2 className="h-4 w-4 text-emerald-600" />
           <span>{notification}</span>
         </div>
@@ -206,11 +206,11 @@ export const IdentitySection: React.FC<IdentitySectionProps> = ({
         </div>
 
         {/* TABS NAVIGATION */}
-        <div className="flex border-b border-brand-navy/10 gap-1 overflow-x-auto text-xs no-scrollbar pt-1">
+        <div className="grid grid-cols-4 lg:flex border-b border-brand-navy/10 gap-1 text-xs pt-1">
           <button
             type="button"
             onClick={() => setActiveTab('profile')}
-            className={`flex items-center gap-1.5 pb-2 px-3 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`flex flex-col lg:flex-row items-center max-lg:min-h-14 max-lg:justify-center max-lg:text-center gap-1.5 pb-2 px-1 lg:px-3 border-b-2 transition-colors cursor-pointer lg:whitespace-nowrap ${
               activeTab === 'profile'
                 ? 'border-brand-primary text-brand-ink font-medium'
                 : 'border-transparent text-brand-navy/60 hover:text-brand-navy'
@@ -223,7 +223,7 @@ export const IdentitySection: React.FC<IdentitySectionProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('logo')}
-            className={`flex items-center gap-1.5 pb-2 px-3 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`flex flex-col lg:flex-row items-center max-lg:min-h-14 max-lg:justify-center max-lg:text-center gap-1.5 pb-2 px-1 lg:px-3 border-b-2 transition-colors cursor-pointer lg:whitespace-nowrap ${
               activeTab === 'logo'
                 ? 'border-brand-primary text-brand-ink font-medium'
                 : 'border-transparent text-brand-navy/60 hover:text-brand-navy'
@@ -236,7 +236,7 @@ export const IdentitySection: React.FC<IdentitySectionProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('editorial')}
-            className={`flex items-center gap-1.5 pb-2 px-3 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`flex flex-col lg:flex-row items-center max-lg:min-h-14 max-lg:justify-center max-lg:text-center gap-1.5 pb-2 px-1 lg:px-3 border-b-2 transition-colors cursor-pointer lg:whitespace-nowrap ${
               activeTab === 'editorial'
                 ? 'border-brand-primary text-brand-ink font-medium'
                 : 'border-transparent text-brand-navy/60 hover:text-brand-navy'
@@ -249,7 +249,7 @@ export const IdentitySection: React.FC<IdentitySectionProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('templates')}
-            className={`flex items-center gap-1.5 pb-2 px-3 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`flex flex-col lg:flex-row items-center max-lg:min-h-14 max-lg:justify-center max-lg:text-center gap-1.5 pb-2 px-1 lg:px-3 border-b-2 transition-colors cursor-pointer lg:whitespace-nowrap ${
               activeTab === 'templates'
                 ? 'border-brand-primary text-brand-ink font-medium'
                 : 'border-transparent text-brand-navy/60 hover:text-brand-navy'
