@@ -1,0 +1,21 @@
+{
+  "arrangement": "free",
+  "positions": {
+    "system": {
+      "x": 0,
+      "y": 5
+    },
+    "01-pasos-guiados.html": {
+      "x": 1530,
+      "y": 4
+    },
+    "02-placa-al-frente.html": {
+      "x": 3040,
+      "y": 5
+    },
+    "03-bandeja-de-redaccion.html": {
+      "x": 4560,
+      "y": 5
+    }
+  }
+}

@@ -1,0 +1,34 @@
+# Mobile app shell
+
+On screens narrower than 1024px TITULAR behaves like a phone app: a publications inbox (artboard 03) and a card-first editor (artboard 02). Desktop keeps its current layout.
+Branch `feat/mobile-app-shell` (from `main` 11231aa). Design: `design/mobile-app-shell/`.
+
+## Specs
+
+- **S1** — Goal: "quiero mejorar y perfeccionar la vista desde el celular, que sea una vista de app digamos, super claro y intuitivo y manejable para el celular" and "que usar desde el celular o la compu sea igual de comodo".
+- **S2** — Chosen direction, proposed as "la bandeja de la 03 con el editor de la 02" and approved with "si me gusta, podes armarlo". Artboard 03: inbox with status filters, "+" button, "Nueva publicación desde…" sheet, bottom tab bar. Artboard 02: card always visible, tool strip below it, panels rising from the bottom edge, share sheet.
+- **S3** — The generator stays: "tambien seguir manteniendo esto de la generacion de publicaciones con las plantillas tal cual".
+- **S4** — Audit defects to remove on phones: the menu does not fit; the result appears out of sight; editing without seeing the card; tabs cut off; ISO dates; "Vaciar todo el historial" one tap away.
+- **S5** — Checks: `npm run lint` and `npm run test:unit` pass; new pure logic has unit tests listed in `test:unit`.
+
+## Tasks
+
+| ID | Specs | Route | Commit |
+|---|---|---|---|
+| T1 | S2, S4, S5 | inline — pure logic: publication status, filters, relative and article dates, card fit; persisted "published" mark | pending |
+| T2 | S1-S4 | inline — inbox, new-publication sheet, tab bar, account sheet, back button | pending |
+| T3 | S1-S4 | inline — card-first editor, fixed-width card scaled to fit, tool sheets, share sheet | pending |
+| T4 | S1 | inline — installable app: manifest and icons | pending |
+
+## Log
+
+- **L1** (user): "si me gusta, podes armarlo"
+- **L2** (evidence): the card did not look the same on a phone: its text uses `cqi` without a query container, so it follows the window width (24px headline on a phone, 31px on desktop), and its spacing uses `sm:`. The exported PNG inherited both. T3 lays the card out in a desktop-sized container and scales it.
+- **L3** (decision): the artboard states "Borrador / Lista / Publicada" become "Lista / Publicada". Card edits are not persisted today, so a draft state would be untrue. "Publicada" is a mark the user sets, because publishing is manual (download or native share) and the app cannot know its result.
+- **L4** (decision): the artboard button "Publicar en Instagram y Facebook · Conectado" is not built: direct Meta publishing is disabled in the app. The share sheet uses the existing manual handoff and the phone's native share.
+- **L5** (constraint): the local server uses the production Firebase project, so checks must not write to the user's newsroom.
+- **L6** (evidence): delegated workers are unavailable (no API key for their provider); work runs inline.
+- **L7** (evidence): the PNG exported at 390px and at 1300px is pixel-equal (0.000% differing pixels) in the 4 formats. Dragging the photo on the scaled card moves it by the finger distance.
+- **L8** (evidence): browser check at 390px: headline edits show on the card at once and survive going back; caption edits reach the share sheet; a failed generation keeps the typed link; the back button closes sheets and the editor without leaving the app. A full generation and the "Publicada" mark were run with simulated API answers and Firestore blocked, so nothing was written to the newsroom.
+- **L9** (behavior change on desktop): "Publicar" now copies the caption shown on screen, edits included; before, it copied the generated one. Article dates in ISO format are shown as readable dates.
+- **L10** (not verified): a real phone (native share menu, on-screen keyboard, installing the app) and a real Gemini generation from the phone screens.

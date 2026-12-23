@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>TITULAR — sistema de diseño</title>
+<style>
+  :root{
+    --color-brand-primary:#E98E5D;--color-brand-primary-hover:#DC8051;--color-brand-primary-deep:#C96C3B;
+    --color-brand-primary-soft:#FBEEE5;--color-brand-navy:#343C52;--color-brand-light:#E3E3E3;
+    --color-brand-ink:#1C1C1C;--color-brand-base:#FAFAF9;
+    --font-sans:ui-sans-serif,system-ui,sans-serif;--font-editorial:Georgia,'Times New Roman',serif;
+    --shadow-card:0 1px 2px rgba(28,28,28,.04),0 10px 28px rgba(52,60,82,.08);
+    --shadow-raised:0 6px 16px rgba(52,60,82,.1),0 24px 56px rgba(52,60,82,.14);
+  }
+  body{margin:0;background:var(--color-brand-base);color:var(--color-brand-ink);font-family:var(--font-sans);padding:48px 64px}
+  h1{font-size:32px;margin:0 0 8px} h2{font-size:18px;margin:40px 0 16px;color:var(--color-brand-navy)}
+  p{color:var(--color-brand-navy);margin:0}
+  .row{display:flex;gap:16px;flex-wrap:wrap}
+  .sw{width:160px;background:#fff;border-radius:16px;box-shadow:var(--shadow-card);overflow:hidden;font-size:13px}
+  .sw div{height:80px} .sw span{display:block;padding:10px 12px}
+  .type div{margin-bottom:12px}
+  .btn{font:600 15px var(--font-sans);border:0;border-radius:10px;padding:12px 20px;min-height:44px;cursor:pointer}
+  .btn:focus-visible{outline:3px solid var(--color-brand-navy);outline-offset:2px}
+  .primary{background:var(--color-brand-primary);color:var(--color-brand-ink)}
+  .ghost{background:#fff;border:1px solid var(--color-brand-light);color:var(--color-brand-ink)}
+  .card{background:#fff;border-radius:16px;padding:20px;width:260px}
+  .seg{display:inline-flex;border:1px solid var(--color-brand-light);border-radius:10px;padding:3px;background:#fff}
+  .seg span{padding:8px 14px;border-radius:8px;font-size:14px}.seg .on{background:var(--color-brand-primary)}
+  .chip{display:inline-block;border:1px solid var(--color-brand-light);background:#fff;border-radius:8px;padding:6px 10px;color:#1d4ed8;font:13px ui-monospace,monospace;margin:0 6px 6px 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>TITULAR — sistema de diseño</h1>
+  <p>Tokens sincronizados desde <code>src/index.css</code>. Raleway se muestra con su fuente de respaldo del sistema.</p>
+
+  <h2>Colores</h2>
+  <div class="row">
+    <div class="sw"><div style="background:#E98E5D"></div><span><b>brand-primary</b><br>#E98E5D</span></div>
+    <div class="sw"><div style="background:#DC8051"></div><span><b>primary-hover</b><br>#DC8051</span></div>
+    <div class="sw"><div style="background:#C96C3B"></div><span><b>primary-deep</b><br>#C96C3B</span></div>
+    <div class="sw"><div style="background:#FBEEE5"></div><span><b>primary-soft</b><br>#FBEEE5</span></div>
+    <div class="sw"><div style="background:#343C52"></div><span><b>brand-navy</b><br>#343C52</span></div>
+    <div class="sw"><div style="background:#1C1C1C"></div><span><b>brand-ink</b><br>#1C1C1C</span></div>
+    <div class="sw"><div style="background:#E3E3E3"></div><span><b>brand-light</b><br>#E3E3E3</span></div>
+    <div class="sw"><div style="background:#FAFAF9;border-bottom:1px solid #E3E3E3"></div><span><b>brand-base</b><br>#FAFAF9</span></div>
+  </div>
+
+  <h2>Tipografía</h2>
+  <div class="type">
+    <div style="font-size:40px;font-weight:800">Titular principal 40 / 800</div>
+    <div style="font-size:24px;font-weight:700">Título de sección 24 / 700</div>
+    <div style="font-size:16px">Texto de cuerpo 16 / 400 — mínimo en campos para evitar zoom en iPhone</div>
+    <div style="font-size:13px;color:#343C52">Texto secundario 13 / 400</div>
+    <div style="font-family:var(--font-editorial);font-size:22px">Editorial (serif) 22</div>
+  </div>
+
+  <h2>Sombras y superficies</h2>
+  <div class="row">
+    <div class="card" style="box-shadow:var(--shadow-card)">shadow-card</div>
+    <div class="card" style="box-shadow:var(--shadow-raised)">shadow-raised</div>
+  </div>
+
+  <h2>Componentes</h2>
+  <div class="row" style="align-items:center">
+    <button class="btn primary">Procesar noticia</button>
+    <button class="btn ghost">Descargar</button>
+    <div class="seg"><span class="on">Medio</span><span>Corto</span><span>Largo</span></div>
+  </div>
+  <div style="margin-top:16px"><span class="chip">#G20</span><span class="chip">#Argentina</span><span class="chip">#Política</span></div>
+</main>
+</body>
+</html>
