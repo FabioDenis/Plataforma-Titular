@@ -1,5 +1,6 @@
 import { toCanvas } from 'html-to-image';
 import { buildFontEmbedCss } from './fontEmbed';
+import { withExactFontSize } from './exportStyles';
 import { getClientAuth } from '../lib/firebase';
 
 /**
@@ -140,6 +141,7 @@ export async function exportCardToExactPng({
     const intermediateCanvas = await toCanvas(cardElement, {
       pixelRatio: scaleRatio,
       fontEmbedCSS,
+      includeStyleProperties: withExactFontSize(Array.from(getComputedStyle(cardElement))),
       cacheBust: false,
       quality: 1,
       // Provide fallback so broken nested images never reject the render promise

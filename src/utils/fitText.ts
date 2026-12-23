@@ -20,3 +20,11 @@ export function findFittingScale(overflowsAt: (scale: number) => boolean, { min 
     if (!overflowsAt(scale)) return scale;
   }
 }
+
+/**
+ * Whether a line-clamped text hides a line. Fonts taller than their line height overflow by a pixel or two, more or
+ * less depending on the position of the text; counting that as overflow shrank texts that already fit.
+ */
+export function hidesALine(scrollHeight: number, clientHeight: number, lineHeight: number): boolean {
+  return scrollHeight - clientHeight > lineHeight / 2;
+}
