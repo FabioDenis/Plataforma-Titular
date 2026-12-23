@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Newspaper, Calendar, User, FileText, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
 import { NewsArticleData } from '../types';
+import { formatArticleDate } from '../utils/publications';
 
 interface ExtractedArticleCardProps {
   article: NewsArticleData;
@@ -29,7 +30,7 @@ export const ExtractedArticleCard: React.FC<ExtractedArticleCardProps> = ({ arti
           <div className="flex items-center gap-3 text-xs text-brand-navy/60">
             <span className="flex items-center gap-1">
               <Calendar className="h-3.5 w-3.5 text-brand-navy/60" />
-              {article.publishedAt}
+              {formatArticleDate(article.publishedAt)}
             </span>
             {article.author && (
               <span className="hidden sm:flex items-center gap-1">

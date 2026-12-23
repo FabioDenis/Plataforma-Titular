@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDocs,
   limit,
@@ -52,6 +53,8 @@ function toFirestore<T>(value: T): T {
 
 export interface OrganizationWorkspace {
   ready: boolean;
+  /** False until the first history snapshot (or its error), so an empty list is never shown while loading. */
+  historyReady: boolean;
   identities: OrganizationIdentity[];
   activeIdentityId: string;
   branding: OutletBranding;
@@ -62,6 +65,7 @@ export interface OrganizationWorkspace {
   saveBranding: (branding: OutletBranding) => Promise<void>;
   addHistoryItem: (item: GeneratedNewsResult, replaceSameUrl?: boolean) => Promise<void>;
   saveLongCaptions: (historyId: string, posts: SocialPostsOutput, longs: LongCaptionsResult) => Promise<void>;
+  setPublished: (historyId: string, published: boolean) => Promise<void>;
   deleteHistoryItem: (id: string) => Promise<void>;
   clearHistory: () => Promise<void>;
 }
@@ -80,6 +84,7 @@ export function useOrganizationWorkspace(): OrganizationWorkspace {
   const [identities, setIdentities] = useState<OrganizationIdentity[]>([]);
   const [history, setHistory] = useState<GeneratedNewsResult[]>([]);
   const [identitiesLoaded, setIdentitiesLoaded] = useState(false);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
   const seededOrgRef = useRef<string | null>(null);
   const orgNameRef = useRef(orgName);
   orgNameRef.current = orgName;
@@ -92,6 +97,7 @@ export function useOrganizationWorkspace(): OrganizationWorkspace {
     setIdentities([]);
     setHistory([]);
     setIdentitiesLoaded(false);
+    setHistoryLoaded(false);
     if (!orgId) return;
 
     const db = getClientDb();
@@ -130,8 +136,14 @@ export function useOrganizationWorkspace(): OrganizationWorkspace {
     );
     const unsubHistory = onSnapshot(
       historyQuery,
-      (snap) => setHistory(snap.docs.map((d) => ({ ...(d.data() as GeneratedNewsResult), id: d.id }))),
-      (err) => console.error('Error loading history:', err)
+      (snap) => {
+        setHistory(snap.docs.map((d) => ({ ...(d.data() as GeneratedNewsResult), id: d.id })));
+        setHistoryLoaded(true);
+      },
+      (err) => {
+        console.error('Error loading history:', err);
+        setHistoryLoaded(true);
+      }
     );
 
     return () => {
@@ -207,6 +219,17 @@ export function useOrganizationWorkspace(): OrganizationWorkspace {
     [requireOrgId]
   );
 
+  // Updates only the mark; it fails if the entry was deleted meanwhile instead of recreating it.
+  const setPublished = useCallback(
+    async (historyId: string, published: boolean) => {
+      const id = requireOrgId();
+      await updateDoc(doc(getClientDb(), 'organizations', id, 'history', historyId), {
+        publishedAt: published ? new Date().toISOString() : deleteField(),
+      });
+    },
+    [requireOrgId]
+  );
+
   const deleteHistoryItem = useCallback(
     async (historyId: string) => {
       const id = requireOrgId();
@@ -238,6 +261,7 @@ export function useOrganizationWorkspace(): OrganizationWorkspace {
 
   return {
     ready: Boolean(orgId) && identitiesLoaded,
+    historyReady: Boolean(orgId) && historyLoaded,
     identities,
     activeIdentityId,
     branding,
@@ -248,6 +272,7 @@ export function useOrganizationWorkspace(): OrganizationWorkspace {
     saveBranding,
     addHistoryItem,
     saveLongCaptions,
+    setPublished,
     deleteHistoryItem,
     clearHistory,
   };
