@@ -375,6 +375,9 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
     ? activeIdentity.websiteUrl.toUpperCase().replace(/^HTTPS?:\/\//, '').replace(/^WWW\./, '')
     : `${mediaName.toUpperCase().replace(/\s+/g, '')}.COM`;
 
+  // Notes pasted as text come with a stock photo; notes from a link come without one.
+  const usesPlaceholderPhoto = !customBgImageUrl && (!article.mainImage || article.importSourceType === 'text');
+
   const effectiveBgImage =
     customBgImageUrl ||
     article.mainImage ||
@@ -497,6 +500,15 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
           <div className="flex min-h-0 flex-1 flex-col p-3">
             <ScaledCard ratio={currentFormatConfig.height / currentFormatConfig.width}>{cardCanvas}</ScaledCard>
           </div>
+          {usesPlaceholderPhoto && !openTool && (
+            <label className="mx-3 mb-3 flex min-h-12 shrink-0 cursor-pointer items-center justify-between gap-3 rounded-xl bg-brand-primary-soft px-4 text-sm text-brand-ink focus-within:outline-2 focus-within:outline-brand-primary">
+              La foto es de ejemplo
+              <span className="flex items-center gap-2 font-bold">
+                <Upload className="h-4 w-4" /> Subir la de la nota
+              </span>
+              <input type="file" accept="image/*" onChange={handleCustomBgUpload} className="sr-only" />
+            </label>
+          )}
 
           <div
             role="toolbar"

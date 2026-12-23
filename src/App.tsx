@@ -40,6 +40,7 @@ import { Newspaper, CheckCircle2, Building2 } from 'lucide-react';
 function MainAppContent() {
   const {
     user,
+    loading: isAuthLoading,
     authFetch,
     isAdmin,
     logout,
@@ -386,8 +387,8 @@ function MainAppContent() {
               <div className="pb-24">{identityView}</div>
             ) : (
               <PublicationsInbox
-                organizationName={organizationName}
-                isSignedIn={Boolean(user)}
+                organizationName={user ? organizationName : ''}
+                isSignedIn={isAuthLoading || Boolean(user)}
                 isReady={workspace.historyReady}
                 publications={history}
                 generatingStep={isLoading ? loadingStep : null}
@@ -402,10 +403,10 @@ function MainAppContent() {
             <MobileTabBar
               activeView={activeView}
               onChangeView={setActiveView}
-              isSignedIn={Boolean(user)}
+              isSignedIn={isAuthLoading || Boolean(user)}
               isTeamManager={isTeamManager}
               onOpenTeam={() => setIsTeamOpen(true)}
-              onOpenAccount={() => setIsAccountOpen(true)}
+              onOpenAccount={() => user && setIsAccountOpen(true)}
               onSignIn={() => setIsAuthModalOpen(true)}
             />
             {user && currentArticle && currentPosts && (
