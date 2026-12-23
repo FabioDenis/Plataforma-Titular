@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Header } from './components/Header';
 import { UrlForm } from './components/UrlForm';
 import { ExtractedArticleCard } from './components/ExtractedArticleCard';
@@ -103,6 +103,15 @@ function MainAppContent() {
       setError(`${message} Revisá tu conexión e intentá nuevamente.`);
     });
   };
+
+  // On desktop the result is below the form, out of sight on most screens.
+  const desktopResultRef = useRef<HTMLDivElement>(null);
+  const currentResultId = currentHistoryItem?.id;
+  useEffect(() => {
+    if (!currentResultId || !desktopResultRef.current) return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    desktopResultRef.current.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+  }, [currentResultId]);
 
   const showResult = (result: GeneratedNewsResult) => {
     // On a phone, closing the "new publication" sheet means moving on: the result waits in the inbox instead of
@@ -462,7 +471,7 @@ function MainAppContent() {
 
             {/* Results Display Area */}
             {currentArticle && currentPosts && (
-              <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-6 animate-fade-in">
+              <div ref={desktopResultRef} className="mx-auto max-w-7xl scroll-mt-20 px-4 py-6 sm:px-6 lg:px-8 space-y-6 animate-fade-in">
                 <div className="flex items-center justify-between border-b border-brand-navy/10 pb-3">
                   <div className="flex items-center gap-3">
                     <div className="flex h-7 w-7 items-center justify-center rounded bg-emerald-50 text-emerald-600">

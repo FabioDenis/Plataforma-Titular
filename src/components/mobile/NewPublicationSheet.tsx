@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ChevronRight, FileText, Loader2, Mic, Upload } from 'lucide-react';
 import { SAMPLE_NEWS } from '../../data/sampleNews';
 import { SampleNewsItem } from '../../types';
@@ -38,6 +38,17 @@ export const NewPublicationSheet: React.FC<NewPublicationSheetProps> = ({
   const [url, setUrl] = useState('');
   const [text, setText] = useState('');
   const [showSamples, setShowSamples] = useState(false);
+
+  // Once a publication is generated the next one starts clean; after an error the text stays to try again.
+  const wasLoading = useRef(false);
+  useEffect(() => {
+    if (wasLoading.current && !isLoading && !error) {
+      setUrl('');
+      setText('');
+      setSource('url');
+    }
+    wasLoading.current = isLoading;
+  }, [isLoading, error]);
 
   const handlePaste = async () => {
     try {
