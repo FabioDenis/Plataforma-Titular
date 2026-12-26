@@ -2,10 +2,14 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
+import {serviceWorkerPlugin} from './pwa/vitePlugin';
 
 export default defineConfig(() => {
+  // Shared by the page and its service worker, so an open page knows when a newer build is available.
+  const buildId = Date.now().toString(36);
   return {
-    plugins: [react(), tailwindcss()],
+    define: { __BUILD_ID__: JSON.stringify(buildId) },
+    plugins: [react(), tailwindcss(), serviceWorkerPlugin(buildId)],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

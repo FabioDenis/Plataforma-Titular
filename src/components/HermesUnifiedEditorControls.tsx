@@ -121,6 +121,17 @@ import {
 
 const FONT_GROUPS = groupFontsByCategory(AVAILABLE_FONTS);
 
+export const EDITOR_TABS = [
+  { id: 'format', label: 'Formato', icon: Smartphone },
+  { id: 'templates', label: 'Plantillas', icon: LayoutTemplate },
+  { id: 'content', label: 'Textos', icon: SlidersHorizontal },
+  { id: 'typography', label: 'Tipografía', icon: Type },
+  { id: 'colors', label: 'Colores', icon: Palette },
+  { id: 'logo', label: 'Logotipo', icon: Building2 },
+  { id: 'image', label: 'Imagen & Fondo', icon: ImageIcon },
+  { id: 'composition', label: 'Composición', icon: Layers },
+];
+
 const SOCIAL_STYLE_LABELS: Record<SocialStyle, string> = { 'icon-handle': 'Ícono + usuario', 'icon-only': 'Solo íconos' };
 const SOCIAL_PLACEMENT_LABELS: Record<SocialPlacement, string> = { footer: 'Pie de la placa', 'beside-link': 'Junto al link' };
 
@@ -475,6 +486,8 @@ export interface HermesUnifiedEditorControlsProps {
   activeControlTab: string;
   onChangeControlTab: (tab: string) => void;
   isIdentityMode?: boolean;
+  /** Renders just the active panel, without tab bar or frame, for hosts with their own navigation (phones). */
+  onlyActivePanel?: boolean;
   /** The outlet's social accounts (active identity), offered in "Más opciones: Redes en la placa". */
   socialSource?: SocialHandleSource;
 }
@@ -515,6 +528,7 @@ export const HermesUnifiedEditorControls: React.FC<HermesUnifiedEditorControlsPr
   activeControlTab,
   onChangeControlTab,
   isIdentityMode = false,
+  onlyActivePanel = false,
   socialSource,
 }) => {
   const update = (partial: Partial<HermesTemplateCustomization>) => {
@@ -606,44 +620,35 @@ export const HermesUnifiedEditorControls: React.FC<HermesUnifiedEditorControlsPr
     : SOCIAL_DEFAULTS.placement;
   const rangeClass = 'w-full h-1.5 bg-brand-navy/10 rounded-full accent-brand-primary cursor-pointer';
 
-  const tabs = [
-    { id: 'format', label: 'Formato', icon: Smartphone },
-    { id: 'templates', label: 'Plantillas', icon: LayoutTemplate },
-    { id: 'content', label: 'Textos', icon: SlidersHorizontal },
-    { id: 'typography', label: 'Tipografía', icon: Type },
-    { id: 'colors', label: 'Colores', icon: Palette },
-    { id: 'logo', label: 'Logotipo', icon: Building2 },
-    { id: 'image', label: 'Imagen & Fondo', icon: ImageIcon },
-    { id: 'composition', label: 'Composición', icon: Layers },
-  ];
-
   return (
-    <div className="flex flex-col bg-white border border-brand-navy/15 rounded-xl overflow-hidden shadow-card">
+    <div className={onlyActivePanel ? '' : 'flex flex-col bg-white border border-brand-navy/15 rounded-xl overflow-hidden shadow-card'}>
       {/* 1. TOP TAB NAVIGATION BAR (2 rows of 4 so every label stays readable) */}
-      <div className="grid grid-cols-4 border-b border-brand-navy/15 bg-white p-1.5 gap-1">
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeControlTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => onChangeControlTab(tab.id)}
-              title={tab.label}
-              className={`flex flex-col sm:flex-row items-center justify-center gap-1 px-1.5 py-2 text-[10px] sm:text-[11px] font-bold rounded-md transition-all cursor-pointer ${
-                isActive
-                  ? 'bg-brand-primary text-brand-ink shadow-none border-b-2 border-brand-primary-deep'
-                  : 'text-brand-navy/80 hover:text-brand-ink hover:bg-brand-navy/10'
-              }`}
-            >
-              <Icon className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-brand-ink' : 'text-brand-navy/50'}`} />
-              <span className="whitespace-nowrap leading-tight">{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      {!onlyActivePanel && (
+        <div className="grid grid-cols-4 border-b border-brand-navy/15 bg-white p-1.5 gap-1">
+          {EDITOR_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeControlTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => onChangeControlTab(tab.id)}
+                title={tab.label}
+                className={`flex flex-col sm:flex-row items-center justify-center gap-1 px-1.5 py-2 text-[10px] sm:text-[11px] font-bold rounded-md transition-all cursor-pointer ${
+                  isActive
+                    ? 'bg-brand-primary text-brand-ink shadow-none border-b-2 border-brand-primary-deep'
+                    : 'text-brand-navy/80 hover:text-brand-ink hover:bg-brand-navy/10'
+                }`}
+              >
+                <Icon className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-brand-ink' : 'text-brand-navy/50'}`} />
+                <span className="whitespace-nowrap leading-tight">{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* 2. TAB CONTENT PANELS */}
-      <div className="p-4 space-y-4 max-h-[620px] overflow-y-auto scrollbar-thin">
+      <div className={onlyActivePanel ? 'space-y-4' : 'p-4 space-y-4 max-h-[620px] overflow-y-auto scrollbar-thin'}>
         {/* ======================================================== */}
         {/* TAB 0: FORMATOS DE PUBLICACIÓN (FEED 4:5, STORY 9:16, ETC) */}
         {/* ======================================================== */}

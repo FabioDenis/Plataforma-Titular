@@ -1,0 +1,9 @@
+{
+  "title": "TITULAR móvil: armazón de app",
+  "brief": "Rediseño de TITULAR para que se use como una app en el celular (390px) y siga cómodo en la compu: navegación inferior, resultado con la placa visible, publicar y compartir nativo.",
+  "artboards": [
+    { "file": "01-pasos-guiados.html", "title": "Pasos guiados", "tradeoff": "Muy claro para quien recién empieza; un toque más por paso para usuarios expertos", "width": 1440, "height": 980 },
+    { "file": "02-placa-al-frente.html", "title": "Placa al frente", "tradeoff": "Rápida y visual; los textos para redes quedan en un segundo plano", "width": 1440, "height": 980 },
+    { "file": "03-bandeja-de-redaccion.html", "title": "Bandeja de redacción", "tradeoff": "Ordena el trabajo del equipo y escala a entrevistas; más estructura para quien publica solo", "width": 1440, "height": 980 }
+  ]
+}

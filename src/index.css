@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/* Card spacing of wide screens: from `sm` up, and on phones inside the desktop-sized card (ScaledCard). */
+@custom-variant card-wide {
+  @media (width >= 40rem) {
+    @slot;
+  }
+  .desktop-card & {
+    @slot;
+  }
+}
+
 /*
   Titular Studio — Official Brand System
   --------------------------------------
@@ -279,5 +289,98 @@
   .app-shell::after {
     background-size: 210px auto;
     opacity: 0.15;
+  }
+}
+
+/* ---- Phone shell (below 64rem, same limit as useIsMobile) ---- */
+
+/* Full-height layer that follows the area left free by the on-screen keyboard (see useVisibleViewport) */
+.visible-viewport {
+  top: var(--app-top, 0px);
+  height: var(--app-height, 100dvh);
+}
+
+.scroll-locked,
+.scroll-locked body {
+  overflow: hidden;
+}
+
+.tab-bar {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.fab {
+  bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+
+.action-bar {
+  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+}
+
+.update-notice {
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+}
+
+@media (width < 64rem) {
+  .update-notice {
+    bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+.safe-bottom {
+  padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(2rem);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-panel {
+    animation: sheet-up 0.2s ease-out;
+  }
+
+  /* The sample cards of the welcome screen come up once, one after the other */
+  .welcome-card {
+    animation: sheet-up 0.5s ease-out backwards;
+  }
+
+  .welcome-card + .welcome-card {
+    animation-delay: 0.12s;
+  }
+}
+
+@media (width < 64rem) {
+  /* Below 16px iPhone zooms the page when a field gets the focus */
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']),
+  select,
+  textarea {
+    font-size: 1rem !important;
+  }
+
+  .touch-targets button,
+  .touch-targets select {
+    min-height: 2.75rem;
+  }
+
+  .touch-targets input[type='checkbox'] {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .touch-targets input[type='color'] {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .touch-targets input[type='range'] {
+    height: 2rem;
   }
 }

@@ -6,7 +6,7 @@ import {
   initializeTestEnvironment,
   RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, deleteDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, deleteDoc, deleteField } from 'firebase/firestore';
 
 let env: RulesTestEnvironment;
 
@@ -175,6 +175,8 @@ test('members share the newsroom workspace: identities, history, branding and ac
     await assertSucceeds(getDocs(collection(db, 'organizations/org_bob/identities')));
     await assertSucceeds(deleteDoc(doc(db, `organizations/org_bob/identities/id-${uid}`)));
     await assertSucceeds(setDoc(doc(db, `organizations/org_bob/history/news-${uid}`), { createdAt: 'now', article: { title: 't' } }));
+    await assertSucceeds(updateDoc(doc(db, `organizations/org_bob/history/news-${uid}`), { publishedAt: 'now' }));
+    await assertSucceeds(updateDoc(doc(db, `organizations/org_bob/history/news-${uid}`), { publishedAt: deleteField() }));
     await assertSucceeds(getDocs(collection(db, 'organizations/org_bob/history')));
     await assertSucceeds(deleteDoc(doc(db, `organizations/org_bob/history/news-${uid}`)));
     await assertSucceeds(updateDoc(doc(db, 'organizations/org_bob'), { activeIdentityId: `id-${uid}`, branding: { name: 'Bob', accentColor: '#000' } }));
@@ -193,6 +195,7 @@ test('another tenant cannot read or write a newsroom workspace', async () => {
   await assertFails(setDoc(doc(db, 'organizations/org_bob/identities/main'), { name: 'Hijacked' }));
   await assertFails(getDocs(collection(db, 'organizations/org_bob/history')));
   await assertFails(setDoc(doc(db, 'organizations/org_bob/history/n2'), { createdAt: 'now' }));
+  await assertFails(updateDoc(doc(db, 'organizations/org_bob/history/n1'), { publishedAt: 'now' }));
   await assertFails(deleteDoc(doc(db, 'organizations/org_bob/history/n1')));
 });
 

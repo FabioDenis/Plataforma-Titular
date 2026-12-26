@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>01 · Pasos guiados — TITULAR móvil</title>
+<style>
+  :root{--p:#E98E5D;--ph:#DC8051;--pd:#C96C3B;--ps:#FBEEE5;--navy:#343C52;--light:#E3E3E3;--ink:#1C1C1C;--base:#FAFAF9;
+    --sh:0 1px 2px rgba(28,28,28,.04),0 10px 28px rgba(52,60,82,.08);--shr:0 6px 16px rgba(52,60,82,.1),0 24px 56px rgba(52,60,82,.14);
+    font-family:ui-sans-serif,system-ui,sans-serif;color:var(--ink)}
+  *{box-sizing:border-box}
+  body{margin:0;background:#ECEBE8;padding:32px 40px}
+  .intro{max-width:1300px;margin:0 0 24px}.intro h1{margin:0 0 6px;font-size:24px}.intro p{margin:0;color:var(--navy);font-size:15px}
+  .screens{display:flex;gap:40px;align-items:flex-start}
+  figure{margin:0}figcaption{font-size:14px;color:var(--navy);margin:0 0 10px;font-weight:600}
+  .phone{width:390px;height:844px;background:var(--base);border-radius:44px;box-shadow:var(--shr);overflow:hidden;position:relative;display:flex;flex-direction:column;border:10px solid #1C1C1C}
+  .status{height:34px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:13px;font-weight:600}
+  .top{display:flex;align-items:center;justify-content:space-between;padding:6px 18px 10px}
+  .logo{font-weight:800;font-size:19px;letter-spacing:.3px}.logo b{color:var(--p)}
+  .avatar{width:40px;height:40px;border-radius:50%;background:var(--ps);color:var(--pd);display:grid;place-items:center;font-weight:700;border:0}
+  .scroll{flex:1;overflow:hidden;padding:0 18px}
+  h2{font-size:22px;margin:6px 0 4px}.muted{color:var(--navy);font-size:14px;margin:0 0 16px;line-height:1.4}
+  label.f{display:block;font-size:14px;font-weight:600;margin:0 0 6px}
+  .field{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--light);border-radius:12px;padding:0 6px 0 14px;height:52px}
+  .field span{flex:1;font-size:16px;color:#6b7180;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chipbtn{border:0;background:var(--ps);color:var(--pd);border-radius:9px;height:40px;padding:0 12px;font:600 14px inherit;font-family:inherit}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:52px;border:0;border-radius:12px;font:700 16px ui-sans-serif,system-ui,sans-serif;cursor:pointer}
+  .btn:focus-visible,.tab:focus-visible,.opt:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+  .primary{background:var(--p);color:var(--ink)}.ghost{background:#fff;color:var(--ink);border:1px solid var(--light)}
+  .sources{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}
+  .src{background:#fff;border:1px solid var(--light);border-radius:14px;padding:14px;min-height:92px;text-align:left;font-family:inherit}
+  .src b{display:block;font-size:15px;margin:8px 0 2px}.src small{color:var(--navy);font-size:12px}
+  .src.soon{opacity:.75}.soon-tag{font-size:11px;background:#EEF0F4;color:var(--navy);border-radius:6px;padding:2px 6px;font-weight:600}
+  .ico{width:26px;height:26px;color:var(--pd)}
+  .sec{font-size:13px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.6px;margin:20px 0 8px}
+  .row{display:flex;gap:12px;align-items:center;background:#fff;border-radius:14px;padding:10px;box-shadow:var(--sh);margin-bottom:10px}
+  .thumb{width:52px;height:64px;border-radius:8px;background:linear-gradient(160deg,#4b5568,#1f2633);flex:none}
+  .row b{font-size:14px;display:block;line-height:1.3}.row small{font-size:12px;color:var(--navy)}
+  .tabbar{height:84px;background:#fff;border-top:1px solid var(--light);display:flex;justify-content:space-around;align-items:flex-start;padding-top:8px}
+  .tab{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;font:600 11px ui-sans-serif,system-ui,sans-serif;color:var(--navy);min-width:64px;min-height:48px}
+  .tab svg{width:24px;height:24px}.tab.on{color:var(--pd)}
+  .tab.create .plus{width:48px;height:48px;border-radius:16px;background:var(--p);color:var(--ink);display:grid;place-items:center;margin-top:-18px;box-shadow:var(--sh)}
+  .stepper{display:flex;gap:6px;padding:0 18px 4px}.stepper i{flex:1;height:4px;border-radius:2px;background:var(--light)}.stepper i.on{background:var(--p)}
+  .steplabel{display:flex;justify-content:space-between;padding:6px 18px 10px;font-size:13px;color:var(--navy)}
+  .appbar{display:flex;align-items:center;gap:10px;padding:4px 12px 8px}
+  .iconbtn{width:44px;height:44px;border-radius:12px;border:0;background:transparent;display:grid;place-items:center;color:var(--ink)}
+  .appbar h3{margin:0;font-size:17px;flex:1}
+  /* news card */
+  .card{width:100%;aspect-ratio:4/5;border-radius:6px;overflow:hidden;background:#1f2633;position:relative;box-shadow:var(--sh)}
+  .card .img{height:40%;background:linear-gradient(135deg,#9aa3b2,#5c6577 55%,#3a4252)}
+  .card .body{padding:18px 18px 0}
+  .tag{display:inline-block;background:#2457E6;color:#fff;font:800 11px ui-sans-serif,system-ui;padding:5px 9px;letter-spacing:.6px}
+  .card .rule{width:44px;height:3px;background:#2457E6;margin:10px 0}
+  .card h4{color:#fff;font:800 26px/1.12 ui-sans-serif,system-ui,sans-serif;margin:0 0 10px}
+  .card p{color:#d9dde5;font-size:12px;margin:0;line-height:1.4}
+  .card .foot{position:absolute;bottom:12px;left:18px;right:18px;border-top:1px solid #3d465a;padding-top:8px;color:#fff;font:700 10px ui-monospace,monospace;letter-spacing:.8px}
+  .quick{display:flex;gap:8px;margin:14px 0;overflow:hidden}
+  .q{flex:none;display:flex;align-items:center;gap:6px;height:44px;padding:0 14px;border-radius:22px;background:#fff;border:1px solid var(--light);font:600 14px ui-sans-serif,system-ui,sans-serif}
+  .q.on{background:var(--ps);border-color:var(--p);color:var(--pd)}
+  .seg{display:flex;background:#fff;border:1px solid var(--light);border-radius:12px;padding:3px}
+  .seg span{flex:1;text-align:center;padding:9px 0;border-radius:9px;font-size:14px;font-weight:600}.seg .on{background:var(--p)}
+  .bottom{padding:12px 18px 26px;background:#fff;border-top:1px solid var(--light);display:flex;gap:10px}
+  .opt{display:flex;align-items:center;gap:14px;width:100%;background:#fff;border:1px solid var(--light);border-radius:14px;padding:14px;margin-bottom:10px;text-align:left;font-family:inherit;min-height:64px}
+  .opt b{display:block;font-size:15px}.opt small{color:var(--navy);font-size:13px}
+  .opt .circle{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none}
+  .ok{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#0f7a4f;font-weight:700}
+  .mini{display:flex;gap:12px;align-items:center;margin-bottom:16px}.mini .card{width:88px;flex:none}.mini .card h4{font-size:9px}.mini .card .img{height:40%}
+  .mini .card .body{padding:6px}.mini .tag{font-size:5px;padding:2px 3px}.mini .card .rule{display:none}.mini .card p,.mini .card .foot{display:none}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></symbol>
+  <symbol id="palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="10" cy="7" r="1.3" fill="currentColor"/><circle cx="15" cy="7.5" r="1.3" fill="currentColor"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="text" viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="share" viewBox="0 0 24 24"><path d="M12 15V3m0 0-4 4m4-4 4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 4v12m0 0-5-5m5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+</svg>
+
+<header class="intro">
+  <h1>01 · Pasos guiados</h1>
+  <p>Barra inferior fija con "Crear" al centro. El resultado se recorre en 3 pasos (Placa → Textos → Publicar) con el botón principal siempre al alcance del pulgar.</p>
+</header>
+
+<div class="screens">
+  <!-- Screen 1: Home / Create -->
+  <figure>
+    <figcaption>1 · Inicio: elegir la fuente</figcaption>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>5G ▮▮▮</span></div>
+      <div class="top"><div class="logo">TITULAR <b>Studio</b></div><button class="avatar" aria-label="Cuenta de Medio Digital">MD</button></div>
+      <main class="scroll">
+        <h2>¿Qué publicamos hoy?</h2>
+        <p class="muted">Pegá el link de una noticia y TITULAR arma la placa y los textos con la identidad de Medio Digital.</p>
+        <label class="f" for="u1">Link de la noticia</label>
+        <div class="field" id="u1"><span>https://www.lanacion.com.ar/politica/milei…</span><button class="chipbtn">Pegar</button></div>
+        <div style="height:10px"></div>
+        <button class="btn primary">Generar publicación</button>
+        <div class="sources" role="list" aria-label="Otras fuentes">
+          <button class="src soon" role="listitem"><svg class="ico"><use href="#mic"/></svg><b>Nueva entrevista</b><small><span class="soon-tag">Próximamente</span></small></button>
+          <button class="src soon" role="listitem"><svg class="ico"><use href="#upload"/></svg><b>Subir audio</b><small><span class="soon-tag">Próximamente</span></small></button>
+        </div>
+        <div class="sec">Recientes</div>
+        <div class="row"><div class="thumb"></div><div><b>Milei llegó a Miami para participar del G20</b><small>La Nación · hace 2 h · Lista</small></div></div>
+        <div class="row"><div class="thumb"></div><div><b>Cambios en ARCA reducen controles fiscales</b><small>Página|12 · ayer · Publicada</small></div></div>
+      </main>
+      <nav class="tabbar" aria-label="Navegación principal">
+        <button class="tab on" aria-current="page"><svg><use href="#home"/></svg>Inicio</button>
+        <button class="tab"><svg><use href="#clock"/></svg>Historial</button>
+        <button class="tab create" aria-label="Crear"><span class="plus"><svg width="24" height="24"><use href="#plus"/></svg></span>Crear</button>
+        <button class="tab"><svg><use href="#palette"/></svg>Identidad</button>
+        <button class="tab"><svg><use href="#user"/></svg>Cuenta</button>
+      </nav>
+    </div>
+  </figure>
+
+  <!-- Screen 2: Step 1 Card -->
+  <figure>
+    <figcaption>2 · Paso 1 de 3: la placa</figcaption>
+    <div class="phone">
+      <div class="status"><span>9:42</span><span>5G ▮▮▮</span></div>
+      <div class="appbar"><button class="iconbtn" aria-label="Volver"><svg width="24" height="24"><use href="#back"/></svg></button><h3>Milei llegó a Miami…</h3><button class="iconbtn" aria-label="Descargar placa"><svg width="22" height="22"><use href="#down"/></svg></button></div>
+      <div class="stepper" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+      <div class="steplabel"><span><b style="color:var(--ink)">Placa</b> · Textos · Publicar</span><span>1/3</span></div>
+      <main class="scroll">
+        <div class="seg" role="tablist" aria-label="Formato"><span class="on" role="tab" aria-selected="true">Feed 4:5</span><span role="tab">Historia</span><span role="tab">Cuadrado</span></div>
+        <div style="height:12px"></div>
+        <div class="card" role="img" aria-label="Vista previa de la placa">
+          <div class="img"></div>
+          <div class="body"><span class="tag">POLÍTICA</span><div class="rule"></div><h4>Milei llegó a Miami para participar del G20</h4><p>El mandatario arribó junto a Quirno y Caputo para asistir al foro de líderes globales.</p></div>
+          <div class="foot">■ MEDIODIGITAL.COM.AR</div>
+        </div>
+        <div class="quick" aria-label="Ajustes rápidos">
+          <button class="q on"><svg width="18" height="18"><use href="#text"/></svg>Textos</button>
+          <button class="q">Plantilla</button><button class="q">Imagen</button><button class="q">Colores</button>
+        </div>
+      </main>
+      <div class="bottom"><button class="btn primary">Siguiente: textos</button></div>
+    </div>
+  </figure>
+
+  <!-- Screen 3: Step 3 Publish -->
+  <figure>
+    <figcaption>3 · Paso 3 de 3: publicar o compartir</figcaption>
+    <div class="phone">
+      <div class="status"><span>9:44</span><span>5G ▮▮▮</span></div>
+      <div class="appbar"><button class="iconbtn" aria-label="Volver"><svg width="24" height="24"><use href="#back"/></svg></button><h3>Publicar</h3></div>
+      <div class="stepper" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+      <div class="steplabel"><span>Placa · Textos · <b style="color:var(--ink)">Publicar</b></span><span>3/3</span></div>
+      <main class="scroll">
+        <div class="mini">
+          <div class="card"><div class="img"></div><div class="body"><span class="tag">POLÍTICA</span><h4>Milei llegó a Miami para participar del G20</h4></div></div>
+          <div><b style="font-size:15px">Listo para publicar</b><p class="muted" style="margin:4px 0 0">Placa feed 4:5 + texto para Instagram (642 caracteres, 5 hashtags)</p></div>
+        </div>
+        <button class="opt"><span class="circle" style="background:var(--ps);color:var(--pd)"><svg width="22" height="22"><use href="#send"/></svg></span><span><b>Publicar en Instagram y Facebook</b><small><span class="ok">● Conectado</span> · @mediodigital</small></span></button>
+        <button class="opt"><span class="circle" style="background:#E8F6EE;color:#0f7a4f"><svg width="22" height="22"><use href="#share"/></svg></span><span><b>Compartir</b><small>Enviar la placa a WhatsApp, Instagram u otra app</small></span></button>
+        <button class="opt"><span class="circle" style="background:#EEF0F4;color:var(--navy)"><svg width="22" height="22"><use href="#down"/></svg></span><span><b>Guardar en la galería</b><small>Imagen PNG 1080 × 1350</small></span></button>
+        <button class="opt"><span class="circle" style="background:#EEF0F4;color:var(--navy)"><svg width="22" height="22"><use href="#copy"/></svg></span><span><b>Copiar texto y hashtags</b><small>Para pegar en la red que quieras</small></span></button>
+      </main>
+      <div class="bottom"><button class="btn ghost" style="flex:0 0 120px">Atrás</button><button class="btn primary">Publicar ahora</button></div>
+    </div>
+  </figure>
+</div>
+</body>
+</html>

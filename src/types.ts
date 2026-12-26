@@ -228,6 +228,8 @@ export interface OutletBranding {
 export interface GeneratedNewsResult {
   id: string;
   createdAt: string;
+  /** When the user marked it as published. Publishing is manual, so the app never sets it on its own. */
+  publishedAt?: string;
   article: NewsArticleData;
   posts: SocialPostsOutput;
   branding: OutletBranding;

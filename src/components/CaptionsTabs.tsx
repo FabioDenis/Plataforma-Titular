@@ -27,9 +27,16 @@ interface CaptionsTabsProps {
   callToAction?: string;
   /** Generates the long Instagram and Facebook captions on demand. Rejects with a readable message. */
   onRequestLongCaptions?: () => Promise<LongCaptionsResult>;
+  /** Reports the text shown for each network (chosen length and edits included), to publish what the user sees. */
+  onCaptionsChange?: (captions: Record<Platform, string>) => void;
 }
 
-export const CaptionsTabs: React.FC<CaptionsTabsProps> = ({ posts, callToAction, onRequestLongCaptions }) => {
+export const CaptionsTabs: React.FC<CaptionsTabsProps> = ({
+  posts,
+  callToAction,
+  onRequestLongCaptions,
+  onCaptionsChange,
+}) => {
   const [activePlatform, setActivePlatform] = useState<Platform>('instagram');
   const [activeLength, setActiveLength] = useState<CaptionLength>('medium');
   const [copied, setCopied] = useState(false);
@@ -60,6 +67,12 @@ export const CaptionsTabs: React.FC<CaptionsTabsProps> = ({ posts, callToAction,
 
   const editKey = captionEditKey(activePlatform, selectedLength);
   const currentText = currentCaptionText(posts, activePlatform, selectedLength, loadedLong, edits);
+
+  React.useEffect(() => {
+    const shown = (platform: Platform) =>
+      currentCaptionText(posts, platform, effectiveLength(posts, platform, activeLength), loadedLong, edits);
+    onCaptionsChange?.({ instagram: shown('instagram'), facebook: shown('facebook') });
+  }, [posts, activeLength, loadedLong, edits, onCaptionsChange]);
 
   const setCurrentCaption = (text: string) => {
     setEdits((previous) => ({ ...previous, [editKey]: text }));

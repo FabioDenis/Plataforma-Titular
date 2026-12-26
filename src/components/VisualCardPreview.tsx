@@ -28,7 +28,11 @@ import {
   HERMES_CARD_FORMATS,
 } from '../data/hermesOfficialTemplates';
 import { HermesCardCanvas } from './HermesCardCanvas';
-import { HermesUnifiedEditorControls } from './HermesUnifiedEditorControls';
+import { EDITOR_TABS, HermesUnifiedEditorControls } from './HermesUnifiedEditorControls';
+import { ScaledCard } from './mobile/ScaledCard';
+import { PreparedImage, ShareSheet } from './mobile/ShareSheet';
+import { buildCopyText } from '../utils/captionLengths';
+import { isIos } from '../pwa/pwa';
 import { exportCardToExactPng } from '../utils/imageExportHelper';
 
 interface VisualCardPreviewProps {
@@ -36,13 +40,38 @@ interface VisualCardPreviewProps {
   article: NewsArticleData;
   branding: OutletBranding;
   activeIdentity?: OrganizationIdentity;
+  /** Phone layout: the card fills the screen, tools open below it and publishing uses a bottom sheet. */
+  layout?: 'desktop' | 'mobile';
+  /** Mobile only: whether the card pane is the visible one. The action bar is shown on every pane. */
+  isActive?: boolean;
+  /** Mobile only: brings the card pane to the front; a hidden card cannot be exported. */
+  onRequestActive?: () => void;
+  /** Mobile only: false while the user is back in the inbox. */
+  isScreenOpen?: boolean;
+  /** Text shown for each network, edits included; without it the generated captions are used. */
+  captions?: Record<'instagram' | 'facebook', string> | null;
+  isPublished?: boolean;
+  onSetPublished?: (published: boolean) => void;
 }
+
+/** Tools in the order they are used on a phone; the rest of the labels come from the editor tabs. */
+const MOBILE_TOOL_ORDER = ['content', 'templates', 'image', 'colors', 'format', 'typography', 'logo', 'composition'];
+const MOBILE_TOOLS = MOBILE_TOOL_ORDER.map((id) => EDITOR_TABS.find((tab) => tab.id === id)!);
+
+const nextPaint = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 
 export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
   posts,
   article,
   branding,
   activeIdentity,
+  layout = 'desktop',
+  isActive = true,
+  onRequestActive,
+  isScreenOpen = true,
+  captions,
+  isPublished = false,
+  onSetPublished,
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -172,6 +201,19 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
   const [downloadSuccess, setDownloadSuccess] = useState(false);
   const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
 
+  const cardFileName = () => {
+    const mediaNameClean = (activeIdentity?.name || branding.name || 'Noticia').replace(/\s+/g, '-');
+    const formatTag = currentFormatConfig.shortName.replace(/\s+/g, '-');
+    return `Titular-${mediaNameClean}-${formatTag}-${Date.now()}.png`;
+  };
+
+  const downloadImage = (dataUrl: string) => {
+    const link = document.createElement('a');
+    link.download = cardFileName();
+    link.href = dataUrl;
+    link.click();
+  };
+
   const handleDownloadPNG = async () => {
     if (!cardRef.current) return;
     setIsDownloading(true);
@@ -181,16 +223,15 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
       const dataUrl = await exportCurrentCard();
 
       if (!dataUrl) {
-        setFallbackNotice('Hubo un inconveniente al exportar la imagen. Intenta nuevamente.');
+        setFallbackNotice(
+          navigator.onLine
+            ? 'Hubo un inconveniente al exportar la imagen. Intenta nuevamente.'
+            : 'Sin conexión: vas a poder descargar la imagen cuando vuelva internet.'
+        );
         return;
       }
 
-      const mediaNameClean = (activeIdentity?.name || branding.name || 'Noticia').replace(/\s+/g, '-');
-      const formatTag = currentFormatConfig.shortName.replace(/\s+/g, '-');
-      const link = document.createElement('a');
-      link.download = `Titular-${mediaNameClean}-${formatTag}-${Date.now()}.png`;
-      link.href = dataUrl;
-      link.click();
+      downloadImage(dataUrl);
 
       setDownloadSuccess(true);
       setTimeout(() => setDownloadSuccess(false), 2500);
@@ -206,7 +247,8 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
   // Export the currently rendered card at its exact format resolution. Shared by the
   // download button, the social handoff and the direct publish modal.
   const exportCurrentCard = async (): Promise<string | null> => {
-    if (!cardRef.current) return null;
+    // Without connection the photo and the fonts cannot be embedded, and the image would come out incomplete.
+    if (!cardRef.current || !navigator.onLine) return null;
 
     try {
       return await exportCardToExactPng({
@@ -249,6 +291,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
     setHandoffStatus(null);
 
     const baseCaption =
+      captions?.[platform] ||
       (platform === 'instagram' ? posts.instagram?.caption : posts.facebook?.caption) ||
       posts.feed?.headline ||
       article.title ||
@@ -338,10 +381,243 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
     ? activeIdentity.websiteUrl.toUpperCase().replace(/^HTTPS?:\/\//, '').replace(/^WWW\./, '')
     : `${mediaName.toUpperCase().replace(/\s+/g, '')}.COM`;
 
+  // Notes pasted as text come with a stock photo; notes from a link come without one.
+  const usesPlaceholderPhoto = !customBgImageUrl && (!article.mainImage || article.importSourceType === 'text');
+
   const effectiveBgImage =
     customBgImageUrl ||
     article.mainImage ||
     'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1200&q=80';
+
+  // ============================================================
+  // MOBILE LAYOUT
+  // ============================================================
+  const [openTool, setOpenTool] = useState<string | null>(null);
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const [preparedImage, setPreparedImage] = useState<PreparedImage>({ status: 'preparing' });
+
+  useEffect(() => {
+    if (!isScreenOpen) setIsShareOpen(false);
+  }, [isScreenOpen]);
+
+  const prepareImage = async () => {
+    setPreparedImage({ status: 'preparing' });
+    await nextPaint();
+    const dataUrl = await exportCurrentCard();
+    if (!dataUrl) {
+      setPreparedImage({ status: 'failed' });
+      return;
+    }
+    const blob = await (await fetch(dataUrl)).blob();
+    setPreparedImage({ status: 'ready', dataUrl, file: new File([blob], cardFileName(), { type: 'image/png' }) });
+  };
+
+  const handleOpenShare = () => {
+    onRequestActive?.();
+    setOpenTool(null);
+    setIsShareOpen(true);
+    void prepareImage();
+  };
+
+  const handleMobileDownload = async () => {
+    // iPhone saves images from its share menu, which needs the image ready before the tap.
+    if (isIos()) {
+      handleOpenShare();
+      return;
+    }
+    onRequestActive?.();
+    await nextPaint();
+    await handleDownloadPNG();
+  };
+
+  const cardCanvas = (
+    <HermesCardCanvas
+      containerRef={cardRef}
+      customization={customization}
+      headline={customHeadline}
+      subtitle={customSubtitle}
+      category={customCategory}
+      imageUrl={effectiveBgImage}
+      logoUrl={mediaLogo}
+      mediaName={mediaName}
+      websiteText={mediaWebsite}
+      socialSource={activeIdentity}
+      imageZoom={imageZoom}
+      imageOffsetX={imageOffsetX}
+      imageOffsetY={imageOffsetY}
+      onChangeImageOffset={(x, y) => {
+        setImageOffsetX(x);
+        setImageOffsetY(y);
+      }}
+      format={selectedFormat}
+    />
+  );
+
+  const renderControls = (controlTab: string, onlyActivePanel: boolean) => (
+    <HermesUnifiedEditorControls
+      onlyActivePanel={onlyActivePanel}
+      customization={customization}
+      onChangeCustomization={setCustomization}
+      selectedTemplateId={selectedTemplateId}
+      onSelectTemplate={handleSelectTemplate}
+      selectedFormat={selectedFormat}
+      onChangeFormat={setSelectedFormat}
+      headline={customHeadline}
+      onChangeHeadline={setCustomHeadline}
+      subtitle={customSubtitle}
+      onChangeSubtitle={setCustomSubtitle}
+      category={customCategory}
+      onChangeCategory={setCustomCategory}
+      imageZoom={imageZoom}
+      onChangeImageZoom={setImageZoom}
+      imageOffsetX={imageOffsetX}
+      onChangeImageOffsetX={setImageOffsetX}
+      imageOffsetY={imageOffsetY}
+      onChangeImageOffsetY={setImageOffsetY}
+      onResetImageTransform={handleResetImageTransform}
+      onUploadImage={handleCustomBgUpload}
+      onUploadLogo={handleCustomLogoUpload}
+      activeControlTab={controlTab}
+      onChangeControlTab={setActiveControlTab}
+      isIdentityMode={false}
+      socialSource={activeIdentity}
+    />
+  );
+
+  if (layout === 'mobile') {
+    const shareText = (platform: 'instagram' | 'facebook') =>
+      buildCopyText(
+        captions?.[platform] || posts[platform]?.caption || posts.feed?.headline || article.title || '',
+        activeIdentity?.editorial?.callToAction,
+        posts.hashtags
+      );
+    const openToolLabel = MOBILE_TOOLS.find((tool) => tool.id === openTool)?.label;
+
+    return (
+      <>
+        <section hidden={!isActive} aria-label="Placa" className="flex min-h-0 flex-1 flex-col">
+          {(handoffWarning || fallbackNotice) && (
+            <p role="alert" className="mx-4 mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+              {handoffWarning || fallbackNotice}
+            </p>
+          )}
+          {handoffStatus && !handoffWarning && (
+            <p role="status" className="mx-4 mt-3 rounded-xl bg-brand-primary-soft p-3 text-sm text-brand-ink">
+              {handoffStatus.shared
+                ? 'La imagen se compartió con la app que elegiste.'
+                : 'Imagen descargada y texto copiado: adjuntá la imagen y pegá el texto.'}
+            </p>
+          )}
+          <div className="flex min-h-0 flex-1 flex-col p-3">
+            <ScaledCard ratio={currentFormatConfig.height / currentFormatConfig.width}>{cardCanvas}</ScaledCard>
+          </div>
+          {usesPlaceholderPhoto && !openTool && (
+            <label className="mx-3 mb-3 flex min-h-12 shrink-0 cursor-pointer items-center justify-between gap-3 rounded-xl bg-brand-primary-soft px-4 text-sm text-brand-ink focus-within:outline-2 focus-within:outline-brand-primary">
+              La foto es de ejemplo
+              <span className="flex items-center gap-2 font-bold">
+                <Upload className="h-4 w-4" /> Subir la de la nota
+              </span>
+              <input type="file" accept="image/*" onChange={handleCustomBgUpload} className="sr-only" />
+            </label>
+          )}
+
+          <div
+            role="toolbar"
+            aria-label="Herramientas de la placa"
+            className="no-scrollbar flex shrink-0 gap-1 overflow-x-auto border-t border-brand-navy/15 bg-white px-2 py-1.5"
+          >
+            {MOBILE_TOOLS.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={openTool === id}
+                onClick={() => setOpenTool((current) => (current === id ? null : id))}
+                className={`flex h-14 min-w-[4.75rem] shrink-0 cursor-pointer flex-col items-center justify-center gap-1 whitespace-nowrap rounded-xl px-2 text-xs ${
+                  openTool === id ? 'bg-brand-primary font-bold text-brand-ink' : 'font-medium text-brand-navy'
+                }`}
+              >
+                <Icon className="h-5 w-5" />
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {openTool && (
+            <div className="flex h-[42%] shrink-0 flex-col border-t border-brand-navy/15 bg-white">
+              <div className="flex items-center justify-between gap-2 pl-4 pr-2">
+                <h2 className="text-base text-brand-ink">{openToolLabel}</h2>
+                <div className="flex items-center">
+                  {openTool === 'image' && customBgImageUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setCustomBgImageUrl(null)}
+                      className="h-11 cursor-pointer px-2 text-sm font-semibold text-brand-navy underline underline-offset-4"
+                    >
+                      Quitar imagen subida
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setOpenTool(null)}
+                    className="h-11 cursor-pointer px-3 text-base font-bold text-brand-ink underline decoration-brand-primary decoration-2 underline-offset-4"
+                  >
+                    Listo
+                  </button>
+                </div>
+              </div>
+              <div className="touch-targets safe-bottom min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1">
+                {renderControls(openTool, true)}
+              </div>
+            </div>
+          )}
+        </section>
+
+        {!(isActive && openTool) && (
+          <div className="action-bar order-last flex shrink-0 gap-2 border-t border-brand-navy/15 bg-white px-4 pt-3">
+            <button
+              type="button"
+              onClick={handleMobileDownload}
+              disabled={isDownloading}
+              className="flex h-13 cursor-pointer items-center justify-center gap-2 rounded-xl border border-brand-navy/20 px-4 text-base font-semibold text-brand-ink disabled:opacity-50"
+            >
+              {isDownloading ? (
+                <RefreshCw className="h-5 w-5 animate-spin" />
+              ) : downloadSuccess ? (
+                <Check className="h-5 w-5 text-emerald-700" />
+              ) : (
+                <Download className="h-5 w-5" />
+              )}
+              {downloadSuccess ? 'Descargada' : 'Descargar'}
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenShare}
+              disabled={isDownloading}
+              className="flex h-13 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-primary text-base font-bold text-brand-ink disabled:opacity-50"
+            >
+              <Send className="h-5 w-5" />
+              Publicar
+            </button>
+          </div>
+        )}
+
+        <ShareSheet
+          isOpen={isShareOpen && isScreenOpen}
+          onClose={() => setIsShareOpen(false)}
+          image={preparedImage}
+          onRetryImage={() => void prepareImage()}
+          onDownload={() => preparedImage.status === 'ready' && downloadImage(preparedImage.dataUrl)}
+          texts={{ instagram: shareText('instagram'), facebook: shareText('facebook') }}
+          onHandoff={(platform) => {
+            setIsShareOpen(false);
+            void handleHandoff(platform);
+          }}
+          isPublished={isPublished}
+          onSetPublished={(published) => onSetPublished?.(published)}
+        />
+      </>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-6xl rounded-xl border border-brand-navy/15 bg-white p-4 sm:p-6 shadow-card space-y-6 text-brand-ink">
@@ -494,33 +770,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT COLUMN: UNIFIED CONTROLS */}
         <div className="lg:col-span-6 space-y-4">
-          <HermesUnifiedEditorControls
-            customization={customization}
-            onChangeCustomization={setCustomization}
-            selectedTemplateId={selectedTemplateId}
-            onSelectTemplate={handleSelectTemplate}
-            selectedFormat={selectedFormat}
-            onChangeFormat={setSelectedFormat}
-            headline={customHeadline}
-            onChangeHeadline={setCustomHeadline}
-            subtitle={customSubtitle}
-            onChangeSubtitle={setCustomSubtitle}
-            category={customCategory}
-            onChangeCategory={setCustomCategory}
-            imageZoom={imageZoom}
-            onChangeImageZoom={setImageZoom}
-            imageOffsetX={imageOffsetX}
-            onChangeImageOffsetX={setImageOffsetX}
-            imageOffsetY={imageOffsetY}
-            onChangeImageOffsetY={setImageOffsetY}
-            onResetImageTransform={handleResetImageTransform}
-            onUploadImage={handleCustomBgUpload}
-            onUploadLogo={handleCustomLogoUpload}
-            activeControlTab={activeControlTab}
-            onChangeControlTab={setActiveControlTab}
-            isIdentityMode={false}
-            socialSource={activeIdentity}
-          />
+          {renderControls(activeControlTab, false)}
         </div>
 
         {/* RIGHT COLUMN: REALTIME DYNAMIC CANVAS PREVIEW & QUICK FORMAT SWITCHER */}
@@ -580,26 +830,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
             {/* REAL PIXEL-PERFECT CARD CANVAS WITH DYNAMIC ASPECT RATIO */}
             <div className="w-full flex items-center justify-center bg-brand-navy/5 p-2 border border-brand-navy/10">
               <div className={`relative w-full ${currentFormatConfig.aspectRatioClass} max-w-[420px] mx-auto rounded-none overflow-hidden border border-brand-navy/15 bg-[#090d16] shadow-none transition-all duration-300`}>
-                <HermesCardCanvas
-                  containerRef={cardRef}
-                  customization={customization}
-                  headline={customHeadline}
-                  subtitle={customSubtitle}
-                  category={customCategory}
-                  imageUrl={effectiveBgImage}
-                  logoUrl={mediaLogo}
-                  mediaName={mediaName}
-                  websiteText={mediaWebsite}
-                  socialSource={activeIdentity}
-                  imageZoom={imageZoom}
-                  imageOffsetX={imageOffsetX}
-                  imageOffsetY={imageOffsetY}
-                  onChangeImageOffset={(x, y) => {
-                    setImageOffsetX(x);
-                    setImageOffsetY(y);
-                  }}
-                  format={selectedFormat}
-                />
+                {cardCanvas}
               </div>
             </div>
 

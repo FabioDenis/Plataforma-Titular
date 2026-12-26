@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { History, Settings, LogOut, LogIn, Loader2, AlertCircle, ShieldCheck, Users } from 'lucide-react';
+import { Download, History, Settings, LogOut, Loader2, AlertCircle, ShieldCheck, Users } from 'lucide-react';
 import titularStudioLogo from '../assets/titular-studio-logo.png';
 import { OutletBranding, OrganizationIdentity } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -17,6 +17,8 @@ interface HeaderProps {
   /** Opens the team screen; shown only to the manager of the active newsroom. */
   onOpenTeam?: () => void;
   savedCount: number;
+  /** Present when the browser can install the app. */
+  onInstall?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -29,8 +31,9 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenAdmin,
   onOpenTeam,
   savedCount,
+  onInstall,
 }) => {
-  const { user, loading: authLoading, isAdmin, setIsAuthModalOpen, logout } = useAuth();
+  const { user, loading: authLoading, isAdmin, logout } = useAuth();
   const { organization } = useOrganization();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const isTeamManager = Boolean(user && organization?.managerUid && organization.managerUid === user.uid);
@@ -190,6 +193,20 @@ export const Header: React.FC<HeaderProps> = ({
                       </button>
                     )}
 
+                    {onInstall && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsUserMenuOpen(false);
+                          onInstall();
+                        }}
+                        className="w-full flex items-center gap-2 rounded px-2.5 py-1.5 text-xs text-brand-navy/80 hover:bg-brand-navy/5 hover:text-brand-navy cursor-pointer"
+                      >
+                        <Download className="h-3.5 w-3.5 text-brand-navy/60 shrink-0" />
+                        <span>Instalar la app</span>
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       onClick={() => {
@@ -205,16 +222,7 @@ export const Header: React.FC<HeaderProps> = ({
                 </div>
               )}
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setIsAuthModalOpen(true)}
-              className="flex items-center gap-1.5 rounded-md bg-brand-primary hover:bg-brand-primary-hover px-3.5 py-2 text-sm font-medium text-brand-ink transition-colors cursor-pointer shadow-xs shrink-0"
-            >
-              <LogIn className="h-3 w-3 shrink-0" />
-              <span>Ingresar</span>
-            </button>
-          )}
+          ) : null}
         </div>
       </div>
     </header>

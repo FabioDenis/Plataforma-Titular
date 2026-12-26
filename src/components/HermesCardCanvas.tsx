@@ -298,7 +298,7 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
   // span it from the panel's side padding; the group keeps the panel's spacing and full width.
   const wrapTextBlock = (children: React.ReactNode) =>
     accentBar ? (
-      <div className="relative w-full flex flex-col space-y-2.5 sm:space-y-3 rounded-none">
+      <div className="relative w-full flex flex-col space-y-2.5 card-wide:space-y-3 rounded-none">
         <div className="pointer-events-none rounded-none" style={accentBar.style} />
         {children}
       </div>
@@ -367,12 +367,14 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
     : {};
 
   // Drag to reframe: pointer movement is converted into pan units of the current overflow.
-  const dragRef = React.useRef<{ pointerId: number; x: number; y: number; panX: number; panY: number } | null>(null);
+  const dragRef = React.useRef<{ pointerId: number; x: number; y: number; panX: number; panY: number; scale: number } | null>(null);
   const canDrag = Boolean(onChangeImageOffset) && !isExporting;
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!canDrag || e.button !== 0) return;
-    dragRef.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, panX: imageOffsetX, panY: imageOffsetY };
+    // The card may be shown scaled down (phones): pointer pixels are converted to the card's own pixels.
+    const scale = e.currentTarget.getBoundingClientRect().width / e.currentTarget.offsetWidth || 1;
+    dragRef.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, panX: imageOffsetX, panY: imageOffsetY, scale };
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
 
@@ -382,8 +384,8 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
     const overflowX = imageFrame.width - layerSize.width;
     const overflowY = imageFrame.height - layerSize.height;
     onChangeImageOffset(
-      Math.round(clampPan(drag.panX + panDeltaFromPixels(e.clientX - drag.x, overflowX))),
-      Math.round(clampPan(drag.panY + panDeltaFromPixels(e.clientY - drag.y, overflowY)))
+      Math.round(clampPan(drag.panX + panDeltaFromPixels((e.clientX - drag.x) / drag.scale, overflowX))),
+      Math.round(clampPan(drag.panY + panDeltaFromPixels((e.clientY - drag.y) / drag.scale, overflowY)))
     );
   };
 
@@ -478,7 +480,7 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
       />
 
       {/* 3. LAYER: TOP BAR (Logo Top-Left, Logo Top-Right, Category Top) */}
-      <div className={`relative z-20 w-full ${isStory ? 'p-5 sm:p-6 pt-7 sm:pt-9' : 'p-4 sm:p-5'} flex items-start justify-between`}>
+      <div className={`relative z-20 w-full ${isStory ? 'p-5 card-wide:p-6 pt-7 card-wide:pt-9' : 'p-4 card-wide:p-5'} flex items-start justify-between`}>
         {/* LOGO TOP LEFT */}
         {customization.showLogo !== false && customization.logoPosition === 'top-left' && (
           <div
@@ -552,7 +554,7 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
       {/* 4. LAYER: EDITORIAL CONTENT PANEL */}
       <div className={`relative z-20 w-full flex flex-col flex-1 ${contentPlacementClass}`}>
         <div
-          className={`w-full flex flex-col space-y-2.5 sm:space-y-3 transition-all rounded-none ${
+          className={`w-full flex flex-col space-y-2.5 card-wide:space-y-3 transition-all rounded-none ${
             isFullExpansion ? 'flex-1 justify-between' : ''
           }`}
           style={{
