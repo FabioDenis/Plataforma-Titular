@@ -52,3 +52,4 @@ Branch `feat/mobile-app-shell` (from `main` 11231aa). Design: `design/mobile-app
 - **L24** (evidence): checked at 390x780, 375x600, 430x800 and 1280x800; wrong password, password email form (not sent), install button on iPhone, and a device with a session never shows the sign-in. A successful sign-in was not repeated (it needs the user's password).
 - **L25** (user): "fijate que en el celu al descargar la publicacion no esta descargando bien el formato y tampoco sale con la imagen , verifica eso"
 - **L26** (evidence): reproduced with the WebKit engine: cards were exported without photo or logo. After the fix, 4 templates x 4 formats and 4 logo positions export complete in WebKit, also with a 12 MP photo; Chrome output matches the previous one except for letter edges. Not verified on a real iPhone.
+- **L27** (user, on a real iPhone): "bien ahora si funciona"; both pull requests approved for publishing.
