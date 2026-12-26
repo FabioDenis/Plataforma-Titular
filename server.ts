@@ -2,7 +2,8 @@ import express from 'express';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
-import * as cheerio from 'cheerio';
+import { MIN_BODY_LENGTH, parseArticle } from './server/article-parser';
+import { groundingSources, isGroundedOn } from './server/grounding';
 import { Type } from '@google/genai';
 import { SAMPLE_NEWS } from './src/data/sampleNews';
 import { authenticateFirebaseRequest, verifyFirebaseAuth, AuthenticatedRequest } from './server/auth';
@@ -75,7 +76,7 @@ import { getOrganizationUsageHistory, listManagedOrganizations, setOrganizationL
 import { isPublicHttpUrl, safeFetch, SafeFetch, SafeFetchError } from './server/safe-fetch';
 import { createRateLimiter } from './server/rate-limit';
 import { resolveImageContentType } from './server/image-type';
-import { normalizeHashtags } from './server/hashtags';
+import { cleanKeywords, hashtagsOrKeywords } from './server/hashtags';
 import {
   buildLongCaptionRequestConfig,
   CAPTION_LONG_COMMERCIAL,
@@ -1288,7 +1289,8 @@ Consulta de búsqueda a realizar: ${searchQuery}
 Instrucciones:
 1. Utiliza la herramienta de búsqueda para localizar e interpretar el artículo periodístico real y público correspondiente a esta noticia en el medio ${domain}.
 2. Identifica la información periodística auténtica sin inventar o fabricar datos.
-3. Responde EXCLUSIVAMENTE con un objeto JSON válido (sin marcas de código markdown ni texto adicional) con esta estructura exacta:
+3. Si no encuentras exactamente esa nota, o la URL es una portada, sección o listado, responde {"title": "", "content": ""}.
+4. Responde EXCLUSIVAMENTE con un objeto JSON válido (sin marcas de código markdown ni texto adicional) con esta estructura exacta:
 {
   "title": "Título completo e informativo del artículo",
   "subtitle": "Bajada, copete o resumen breve (1 a 2 oraciones)",
@@ -1313,11 +1315,19 @@ Instrucciones:
                 temperature: 0.1,
               },
               },
-              transform: (geminiResponse) => geminiResponse,
+              // Only plain data: the operation result is stored and the SDK response is a class instance.
+              transform: (geminiResponse) => ({
+                text: geminiResponse?.text || '',
+                sources: groundingSources(geminiResponse),
+              }),
             });
             response = generation.result;
           } catch (geminiErr: any) {
             throw geminiErr;
+          }
+
+          if (!isGroundedOn(response.sources, domain)) {
+            throw new Error(`La respuesta de la IA no se basa en ${domain}. Fuentes: ${response.sources.filter((source: string) => !source.startsWith('http')).join(', ') || 'ninguna'}`);
           }
 
           let text = response?.text || '';
@@ -1371,7 +1381,7 @@ Instrucciones:
           };
         }
 
-        // Scraping live URL with fetch + cheerio
+        // Scraping live URL
         let html = '';
         let fetchSuccess = false;
         console.log('[DIAGNOSTIC] [POST /api/extract] Starting extraction for URL:', cleanUrl);
@@ -1396,6 +1406,12 @@ Instrucciones:
           });
 
           console.log('[DIAGNOSTIC] [POST /api/extract] HTTP fetch completed. Status:', fetchRes.status, fetchRes.statusText, 'Content-Type:', fetchRes.headers.get('content-type'));
+
+          if (fetchRes.status === 404 || fetchRes.status === 410) {
+            return res.status(422).json({
+              error: 'Esa nota no existe o fue dada de baja. Revisá que el link esté completo.',
+            });
+          }
 
           if (!fetchRes.ok) {
             throw new Error(`HTTP Error ${fetchRes.status}: ${fetchRes.statusText}`);
@@ -1436,78 +1452,30 @@ Instrucciones:
           }
         }
 
-        const $ = cheerio.load(html);
-
-        // Clean HTML Content
-        $('script, style, iframe, nav, header, footer, noscript, svg, form, .ads, .advertisement, #comments, .banner, .related, .social-share, aside, .widget, .pop-up, .sidebar, .comments, .footer, .header, .menu, .nav, .ad, .share-buttons').remove();
-
-        let publisher = $('meta[property="og:site_name"]').attr('content') ||
-                        $('meta[name="twitter:site"]').attr('content') ||
-                        '';
-        if (!publisher) {
-          try {
-            publisher = new URL(cleanUrl).hostname.replace('www.', '').split('.')[0];
-            publisher = publisher.charAt(0).toUpperCase() + publisher.slice(1);
-          } catch {
-            publisher = 'Medio Digital';
-          }
-        }
-
-        let title = $('meta[property="og:title"]').attr('content') ||
-                    $('meta[name="twitter:title"]').attr('content') ||
-                    $('h1.entry-title, h1.post-title, h1.story-title, h1.title, h1').first().text().trim() ||
-                    $('title').text().trim();
-
-        if (title.includes('|')) title = title.split('|')[0].trim();
-        if (title.includes(' - ')) title = title.split(' - ')[0].trim();
-
-        let subtitle = $('meta[property="og:description"]').attr('content') ||
-                       $('meta[name="description"]').attr('content') ||
-                       $('meta[name="twitter:description"]').attr('content') ||
-                       $('.bajada, .excerpt, .lead, h2').first().text().trim() ||
-                       '';
+        const parsedArticle = parseArticle(html, cleanUrl);
+        const { title, subtitle, body: content, category, author, publisher } = parsedArticle;
+        const publishedAt =
+          parsedArticle.publishedAt || new Date().toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
 
         // Automatic third-party image scraping disabled by platform policy - user uploads official image
         const mainImage = '';
-
-        let category = $('meta[property="article:section"]').attr('content') ||
-                       $('.category, .section-name, .breadcrumb, a[rel="category"]').first().text().trim() ||
-                       'General';
-
-        if (category.length > 25) category = category.substring(0, 25);
-
-        let publishedAt = $('meta[property="article:published_time"]').attr('content') ||
-                          $('time').first().attr('datetime') ||
-                          $('time').first().text().trim() ||
-                          new Date().toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
-
-        let author = $('meta[name="author"]').attr('content') ||
-                     $('meta[property="article:author"]').attr('content') ||
-                     $('.author, .byline, .autor').first().text().trim() ||
-                     `Redacción ${publisher}`;
-
-        let paragraphTexts: string[] = [];
-        $('article p, main p, .entry-content p, .post-content p, .story-body p, .cuerpo-nota p, #cuerpo-nota p, .nota-body p, p').each((_, el) => {
-          const text = $(el).text().trim();
-          if (text.length > 35 && !text.toLowerCase().includes('copyright') && !text.toLowerCase().includes('todos los derechos reservados')) {
-            paragraphTexts.push(text);
-          }
-        });
-
-        let content = paragraphTexts.join('\n\n');
-        if (!content || content.length < 50) {
-          content = subtitle;
-        }
 
         console.log('[DIAGNOSTIC] [POST /api/extract] Parsing results:', {
           titleLength: title ? title.length : 0,
           titleText: title ? title.substring(0, 50) : '',
           contentLength: content ? content.length : 0,
-          paragraphCount: paragraphTexts.length,
+          isArticle: parsedArticle.isArticle,
           publisher,
         });
 
-        if (!title || title.length < 5 || !content || content.length < 40) {
+        // A home page or a section lists several notes; asking the AI for "the article" there would make one up.
+        if (!parsedArticle.isArticle) {
+          return res.status(422).json({
+            error: 'Ese link no parece ser de una noticia, sino de una portada o sección. Abrí la nota y copiá su link.',
+          });
+        }
+
+        if (title.length < 5 || content.length < MIN_BODY_LENGTH) {
           console.warn('[DIAGNOSTIC] [POST /api/extract] Direct scraping parsing insufficient. Attempting Gemini fallback...');
           try {
             const fallbackResult = await extractWithGeminiFallback(cleanUrl);
@@ -2008,7 +1976,7 @@ ${article.content}
           },
           transform: (response) => {
             const posts = JSON.parse(response.text?.trim() || '');
-            return normalizeCaptionLengths({ ...posts, hashtags: normalizeHashtags(posts?.hashtags) });
+            return normalizeCaptionLengths({ ...posts, keywords: cleanKeywords(posts?.keywords), hashtags: hashtagsOrKeywords(posts?.hashtags, posts?.keywords, posts?.feed?.category) });
           },
         });
 

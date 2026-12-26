@@ -429,6 +429,7 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
       >
         <img
           src={effectiveImage}
+          data-card-photo
           alt={stripHighlightMarkers(headline)}
           crossOrigin="anonymous"
           draggable={false}
