@@ -292,6 +292,23 @@
   }
 }
 
+/* Texts of a publication beside the card: in that narrow column their two-part rows are stacked */
+@media (width >= 96rem) {
+  .result-texts > div {
+    max-width: none;
+    padding-inline: 0;
+  }
+
+  .result-texts .result-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .result-texts .result-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ---- Phone shell (below 64rem, same limit as useIsMobile) ---- */
 
 /* Full-height layer that follows the area left free by the on-screen keyboard (see useVisibleViewport) */
@@ -315,6 +332,24 @@
 
 .action-bar {
   padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+}
+
+/*
+  Showcase of the welcome screen. The cards are measured in --unit, taken from the space of the showcase: together
+  they need about 98 units of width, so they always fit whole on desktop; on phones they may run past the bottom.
+*/
+.welcome-showcase {
+  container-type: size;
+}
+
+.welcome-showcase > div {
+  --unit: min(1.35cqh, 0.94cqw);
+}
+
+@media (width >= 64rem) {
+  .welcome-showcase > div {
+    --unit: min(1.08cqh, 0.9cqw);
+  }
 }
 
 .update-notice {

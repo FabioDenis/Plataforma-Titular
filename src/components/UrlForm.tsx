@@ -43,13 +43,12 @@ export const UrlForm: React.FC<UrlFormProps> = ({
   };
 
   return (
-    <div className="py-12 sm:py-16">
-      <div className="mx-auto w-full max-w-4xl px-4 sm:px-6 space-y-8">
+    <div className="py-10">
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-8 space-y-6">
         {/* Main Editorial Slogan Header with strong visual weight */}
         <div className="space-y-4">
-          <h1 className="text-4xl sm:text-6xl font-extrabold text-brand-ink tracking-tight leading-[1.12]">
-            La forma más rápida de<br className="hidden sm:inline" />
-            {' '}publicar <span className="text-brand-primary">noticias</span> en redes sociales
+          <h1 className="text-4xl xl:text-5xl font-extrabold text-brand-ink tracking-tight leading-[1.12]">
+            La forma más rápida de publicar <span className="text-brand-primary">noticias</span> en redes sociales
           </h1>
           <p className="text-sm sm:text-lg text-brand-navy/70 font-normal leading-relaxed max-w-3xl">
             Titular convierte artículos periodísticos en publicaciones listas para compartir, manteniendo la identidad de tu medio.

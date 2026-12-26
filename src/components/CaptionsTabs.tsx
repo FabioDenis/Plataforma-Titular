@@ -115,7 +115,7 @@ export const CaptionsTabs: React.FC<CaptionsTabsProps> = ({
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
       <div className="rounded-xl border border-brand-navy/15 bg-white p-5 shadow-card">
         {/* Platform Selection Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-brand-navy/15 pb-4 mb-4">
+        <div className="result-row flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-brand-navy/15 pb-4 mb-4">
           <div>
             <h3 className="text-sm font-bold text-brand-ink flex items-center gap-2">
               <Share2 className="h-4 w-4 text-brand-primary-deep" />
@@ -231,7 +231,7 @@ export const CaptionsTabs: React.FC<CaptionsTabsProps> = ({
           )}
 
           {/* Copy Action Bar */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-2">
+          <div className="result-row flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-2">
             <p className="text-xs text-brand-navy/60">
               Estilo Periodístico:{' '}
               <span className="font-semibold text-brand-navy">

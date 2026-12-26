@@ -12,11 +12,13 @@ const DESKTOP_WINDOW_WIDTH = 1280;
 interface ScaledCardProps {
   /** Height divided by width. */
   ratio: number;
+  /** Lets the card grow past its layout size to fill a larger box. */
+  canEnlarge?: boolean;
   children: React.ReactNode;
 }
 
 /** Lays the card out as on desktop and scales it to the space left on screen, so both export the same PNG. */
-export const ScaledCard: React.FC<ScaledCardProps> = ({ ratio, children }) => {
+export const ScaledCard: React.FC<ScaledCardProps> = ({ ratio, canEnlarge = false, children }) => {
   const boxRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ width: 0, height: 0 });
   const cardHeight = CARD_LAYOUT_WIDTH * ratio;
@@ -31,7 +33,7 @@ export const ScaledCard: React.FC<ScaledCardProps> = ({ ratio, children }) => {
     return () => observer.disconnect();
   }, []);
 
-  const scale = fitCardScale(box, { width: CARD_LAYOUT_WIDTH, height: cardHeight });
+  const scale = fitCardScale(box, { width: CARD_LAYOUT_WIDTH, height: cardHeight }, canEnlarge ? Infinity : 1);
 
   return (
     <div ref={boxRef} className="relative min-h-0 flex-1 overflow-hidden">
