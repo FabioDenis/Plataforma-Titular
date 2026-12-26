@@ -1,4 +1,5 @@
-import { toCanvas } from 'html-to-image';
+import { toSvg } from 'html-to-image';
+import { blankImages, Box, placeImage } from './cardLayers';
 import { buildFontEmbedCss } from './fontEmbed';
 import { withExactFontSize } from './exportStyles';
 import { getClientAuth } from '../lib/firebase';
@@ -74,105 +75,117 @@ export interface ExportCardOptions {
   targetHeight: number;
 }
 
+async function loadImage(src: string): Promise<HTMLImageElement> {
+  const image = new Image();
+  image.src = src;
+  await image.decode();
+  return image;
+}
+
+/** On phones the card may have just been brought back from another tab, still without size for a frame or two. */
+async function untilVisible(card: HTMLElement): Promise<void> {
+  for (let frame = 0; frame < 60; frame += 1) {
+    if (card.getBoundingClientRect().width > 0) return;
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
+  throw new Error('La placa no está visible.');
+}
+
+interface CardImage {
+  image: HTMLImageElement;
+  /** Position in the card's own pixels, before the scale it is shown with. */
+  place: Box;
+  opacity: number;
+  isPhoto: boolean;
+}
+
+/** The photo and the logos of the card, loaded and with the exact place where the browser paints them. */
+async function readCardImages(card: HTMLElement): Promise<CardImage[]> {
+  const cardRect = card.getBoundingClientRect();
+  const shownScale = cardRect.width / card.offsetWidth;
+
+  const images = Array.from(card.querySelectorAll('img')).filter((img) => img.naturalWidth > 0);
+  return Promise.all(
+    images.map(async (img) => {
+      const rect = img.getBoundingClientRect();
+      const box: Box = {
+        x: (rect.left - cardRect.left) / shownScale,
+        y: (rect.top - cardRect.top) / shownScale,
+        width: rect.width / shownScale,
+        height: rect.height / shownScale,
+      };
+      let opacity = 1;
+      for (let el: HTMLElement | null = img; el && el !== card; el = el.parentElement) {
+        opacity *= Number(getComputedStyle(el).opacity);
+      }
+      const image = await loadImage(await toSafeDataUrl(img.currentSrc || img.src));
+      return {
+        image,
+        place: placeImage(getComputedStyle(img).objectFit, box, { width: image.naturalWidth, height: image.naturalHeight }),
+        opacity,
+        isPhoto: img.hasAttribute('data-card-photo'),
+      };
+    })
+  );
+}
+
 /**
- * Exports a DOM node (the card canvas) as a high-resolution PNG with exact target dimensions.
- * Handles fonts, CORS images, and canvas scaling cleanly.
+ * Exports the card as a PNG with the exact target size.
+ *
+ * Texts, panels and lines are drawn from an SVG snapshot of the card. The photo and the logos are drawn separately,
+ * under and over it: Safari paints such a snapshot before decoding the images inside, so on iPhone they were missing.
+ * An image that cannot be loaded makes the export fail instead of producing a card without it.
  */
-export async function exportCardToExactPng({
-  cardElement,
-  targetWidth,
-  targetHeight,
-}: ExportCardOptions): Promise<string> {
+export async function exportCardToExactPng({ cardElement, targetWidth, targetHeight }: ExportCardOptions): Promise<string> {
   if (!cardElement) {
     throw new Error('Elemento de tarjeta no encontrado para exportar.');
   }
 
-  // 1. Ensure all custom fonts are completely ready before rendering
-  if (document.fonts && document.fonts.ready) {
-    try {
-      await document.fonts.ready;
-    } catch (fontErr) {
-      console.warn('[imageExportHelper] Wait for document.fonts.ready warning:', fontErr);
-    }
-  }
-
-  // 2. Locate all <img> tags inside the card and convert remote ones to Data URLs
-  const imgElements = Array.from(cardElement.querySelectorAll('img'));
-  const originalSrcs: { el: HTMLImageElement; original: string }[] = [];
-
-  try {
-    await Promise.all(
-      imgElements.map(async (img) => {
-        const currentSrc = img.src;
-        if (currentSrc && !currentSrc.startsWith('data:')) {
-          originalSrcs.push({ el: img, original: currentSrc });
-          try {
-            const dataUrl = await toSafeDataUrl(currentSrc);
-            if (dataUrl && dataUrl.startsWith('data:')) {
-              img.src = dataUrl;
-              // Wait for image decode with new data URL
-              if (img.decode) {
-                try {
-                  await img.decode();
-                } catch {
-                  // decode failed or unsupported, ignore
-                }
-              }
-            }
-          } catch (err) {
-            console.warn('[imageExportHelper] Error converting image src to data URL:', err);
-          }
-        }
+  // The SVG snapshot cannot use the page fonts: they are embedded, once they are ready.
+  await Promise.all([document.fonts?.ready, untilVisible(cardElement)]);
+  const [images, fontEmbedCSS] = await Promise.all([readCardImages(cardElement), buildFontEmbedCss(cardElement)]);
+  const snapshot = await loadImage(
+    blankImages(
+      await toSvg(cardElement, {
+        fontEmbedCSS,
+        includeStyleProperties: withExactFontSize(Array.from(getComputedStyle(cardElement))),
+        // The photo goes under the snapshot, so the card background is painted on the canvas instead.
+        style: { backgroundColor: 'transparent' },
+        filter: (node) => !(node instanceof Element && node.hasAttribute('data-card-photo')),
+        onImageErrorHandler: () => undefined,
       })
-    );
+    )
+  );
 
-    // Brief tick to allow DOM repaint with inlined Data URLs
-    await new Promise((resolve) => setTimeout(resolve, 60));
-
-    // 3. Calculate pixel ratio based on card width
-    const currentWidth = cardElement.clientWidth || cardElement.offsetWidth || 400;
-    const scaleRatio = targetWidth / currentWidth;
-
-    // 4. Render to intermediate canvas using html-to-image toCanvas
-    // Embed the card's web fonts: the SVG snapshot cannot use the page fonts, and a fallback
-    // font wraps the text differently than the live preview.
-    await document.fonts?.ready;
-    const fontEmbedCSS = await buildFontEmbedCss(cardElement);
-    const intermediateCanvas = await toCanvas(cardElement, {
-      pixelRatio: scaleRatio,
-      fontEmbedCSS,
-      includeStyleProperties: withExactFontSize(Array.from(getComputedStyle(cardElement))),
-      cacheBust: false,
-      quality: 1,
-      // Provide fallback so broken nested images never reject the render promise
-      onImageErrorHandler: () => {
-        console.warn('[imageExportHelper] Non-fatal image render error handled.');
-      },
-    });
-
-    // 5. Create final canvas with EXACT requested pixel dimensions (e.g., 1080x1350)
-    const finalCanvas = document.createElement('canvas');
-    finalCanvas.width = targetWidth;
-    finalCanvas.height = targetHeight;
-
-    const ctx = finalCanvas.getContext('2d');
-    if (!ctx) {
-      throw new Error('No se pudo inicializar el contexto del lienzo de exportación.');
-    }
-
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(intermediateCanvas, 0, 0, targetWidth, targetHeight);
-
-    return finalCanvas.toDataURL('image/png', 1.0);
-  } finally {
-    // 6. Always restore original image sources so live DOM preview is unaffected
-    originalSrcs.forEach(({ el, original }) => {
-      try {
-        el.src = original;
-      } catch {
-        // ignore
-      }
-    });
+  const canvas = document.createElement('canvas');
+  canvas.width = targetWidth;
+  canvas.height = targetHeight;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('No se pudo inicializar el contexto del lienzo de exportación.');
   }
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  const scaleX = targetWidth / cardElement.offsetWidth;
+  const scaleY = targetHeight / cardElement.offsetHeight;
+  const drawImages = (layer: CardImage[]) =>
+    layer.forEach(({ image, place, opacity }) => {
+      ctx.globalAlpha = opacity;
+      ctx.drawImage(image, place.x * scaleX, place.y * scaleY, place.width * scaleX, place.height * scaleY);
+      ctx.globalAlpha = 1;
+    });
+
+  // The first drawing makes Safari load the embedded fonts; the second one is the good one.
+  ctx.drawImage(snapshot, 0, 0, targetWidth, targetHeight);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+
+  ctx.fillStyle = getComputedStyle(cardElement).backgroundColor;
+  ctx.clearRect(0, 0, targetWidth, targetHeight);
+  ctx.fillRect(0, 0, targetWidth, targetHeight);
+  drawImages(images.filter(({ isPhoto }) => isPhoto));
+  ctx.drawImage(snapshot, 0, 0, targetWidth, targetHeight);
+  drawImages(images.filter(({ isPhoto }) => !isPhoto));
+
+  return canvas.toDataURL('image/png');
 }
