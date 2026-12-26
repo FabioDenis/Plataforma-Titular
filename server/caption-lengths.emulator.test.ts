@@ -52,7 +52,7 @@ function result(payload: unknown): GeminiResult {
 const POSTS = {
   feed: { category: 'General', headline: 'Headline', subtitle: 'Subtitle' }, story: { headline: 'Story', subtitle: 'Story subtitle' },
   instagram: { caption: 'Instagram medio' }, facebook: { caption: 'Facebook medio' }, linkedin: { caption: 'LinkedIn' },
-  hashtags: ['#news'], keywords: ['news'], priority: 'Media', confidence: 90, identityMatchScore: 90,
+  hashtags: ['#news', '#city', '#transport'], keywords: ['news'], priority: 'Media', confidence: 90, identityMatchScore: 90,
   appliedTemplateName: 'Default', suggested_template: 'Default',
 };
 
