@@ -5,6 +5,7 @@ import {
   Image as ImageIcon,
   SlidersHorizontal,
   Layers,
+  PanelBottom,
   LayoutTemplate,
   AlignLeft,
   AlignCenter,
@@ -39,6 +40,7 @@ import {
   CATEGORY_STYLE_OPTIONS,
   COMPOSITION_POSITION_OPTIONS,
 } from '../data/hermesOfficialTemplates';
+import { BrandStripControls } from './BrandStripControls';
 import { groupFontsByCategory, matchFontWeight, pickAvailableWeight, rememberSavedFont } from '../utils/fonts';
 import {
   WEBSITE_LINK_DEFAULTS,
@@ -130,6 +132,7 @@ export const EDITOR_TABS = [
   { id: 'logo', label: 'Logotipo', icon: Building2 },
   { id: 'image', label: 'Imagen & Fondo', icon: ImageIcon },
   { id: 'composition', label: 'Composición', icon: Layers },
+  { id: 'strip', label: 'Zócalo', icon: PanelBottom },
 ];
 
 const SOCIAL_STYLE_LABELS: Record<SocialStyle, string> = { 'icon-handle': 'Ícono + usuario', 'icon-only': 'Solo íconos' };
@@ -1856,6 +1859,8 @@ export const HermesUnifiedEditorControls: React.FC<HermesUnifiedEditorControlsPr
         {/* ======================================================== */}
         {/* TAB 7: COMPOSICIÓN & ESTRUCTURA (REEMPLAZO DE EFECTOS) */}
         {/* ======================================================== */}
+        {activeControlTab === 'strip' && <BrandStripControls customization={customization} onChange={onChangeCustomization} />}
+
         {activeControlTab === 'composition' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-brand-navy/15">

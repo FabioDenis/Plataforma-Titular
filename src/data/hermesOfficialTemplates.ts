@@ -1,3 +1,4 @@
+import type { BrandStripFields } from '../utils/brandStrip';
 import type { FontOption } from '../utils/fonts';
 
 export type HermesCardFormat = 'instagram-feed' | 'instagram-story' | 'facebook-feed' | 'square-post';
@@ -78,7 +79,7 @@ export const HERMES_CARD_FORMATS: HermesFormatConfig[] = [
   },
 ];
 
-export interface HermesTemplateCustomization {
+export interface HermesTemplateCustomization extends BrandStripFields {
   // Colores Principales
   primaryColor: string; // Color primario de marca (acentos, botones, etiquetas, líneas)
   secondaryColor: string; // Color secundario / fondo del panel

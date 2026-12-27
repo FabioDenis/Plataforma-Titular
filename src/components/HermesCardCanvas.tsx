@@ -1,4 +1,6 @@
 import React from 'react';
+import { BrandStrip } from './BrandStrip';
+import { brandStripProps } from '../utils/brandStrip';
 import {
   HermesTemplateCustomization,
   HermesCardFormat,
@@ -289,6 +291,11 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
   const dividerLine = dividerLineProps(customization, titleAlign);
   const accentBar = accentBarProps(customization, titleAlign, panelPadding);
   const frame = frameProps(customization);
+  // The brand strip already carries the logo and the link, so it replaces the plain footer unless that one also
+  // shows social accounts or a logo.
+  const strip = brandStripProps(customization, websiteText || 'TUMEDIO.COM');
+  const hasFooterLogo = customization.showLogo !== false && ['bottom-left', 'bottom-right'].includes(customization.logoPosition ?? '');
+  const stripReplacesFooter = strip !== null && !social && !hasFooterLogo;
   const tag = tagProps(customization);
   const renderDividerLine = (position: string) =>
     dividerLine && dividerLine.position === position ? (
@@ -725,7 +732,7 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
           {renderDividerLine('above-footer')}
 
           {/* FOOTER BAR: WEBSITE DOMAIN & BOTTOM LOGOS (+ optional social handles row) */}
-          {wrapFooter(
+          {!stripReplacesFooter && wrapFooter(
             <div
               className={
                 social?.placement === 'footer'
@@ -799,6 +806,8 @@ export const HermesCardCanvas: React.FC<HermesCardCanvasProps> = ({
 
         </div>
       </div>
+
+      {strip && <BrandStrip strip={strip} logoUrl={logoUrl} mediaName={mediaName} />}
 
       {/* OPTIONAL FRAME: drawn on top, inside the card bounds (the content is inset by its width) */}
       {frame && <div className="absolute inset-0 z-30 pointer-events-none rounded-none" style={frame.overlayStyle} />}

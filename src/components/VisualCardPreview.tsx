@@ -57,7 +57,7 @@ interface VisualCardPreviewProps {
 }
 
 /** Tools in the order they are used on a phone; the rest of the labels come from the editor tabs. */
-const MOBILE_TOOL_ORDER = ['content', 'templates', 'image', 'colors', 'format', 'typography', 'logo', 'composition'];
+const MOBILE_TOOL_ORDER = ['content', 'templates', 'image', 'colors', 'strip', 'format', 'typography', 'logo', 'composition'];
 const MOBILE_TOOLS = MOBILE_TOOL_ORDER.map((id) => EDITOR_TABS.find((tab) => tab.id === id)!);
 
 const nextPaint = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
