@@ -45,27 +45,30 @@ const ShowcaseCard: React.FC<{ format: HermesCardFormat; height: number }> = ({ 
 export const WelcomeScreen: React.FC = () => {
   return (
     <div className="flex min-h-dvh flex-col bg-brand-primary text-brand-ink lg:flex-row-reverse">
-      {/* One news item in its two main formats, as large as the space allows */}
-      <div aria-hidden="true" className="welcome-showcase pointer-events-none flex min-h-40 flex-1 select-none lg:min-h-dvh">
+      {/* Phones: just the brand color; the screen is for the logo and the form */}
+      <div aria-hidden="true" className="welcome-band h-[calc(15dvh+env(safe-area-inset-top))] shrink-0 md:hidden" />
+
+      {/* From tablets up: one news item in its two main formats, as large as the space allows */}
+      <div aria-hidden="true" className="welcome-showcase pointer-events-none hidden min-h-40 flex-1 md:flex select-none lg:min-h-dvh">
         <div className="flex w-full items-start justify-center gap-[calc(var(--unit)*4)] overflow-hidden pt-[calc(1.25rem+env(safe-area-inset-top))] lg:items-center lg:pt-0">
           <ShowcaseCard format="instagram-feed" height={62} />
           <ShowcaseCard format="instagram-story" height={80} />
         </div>
       </div>
 
-      <main className="safe-bottom relative flex flex-col justify-center rounded-t-3xl bg-brand-primary-soft px-5 pt-4 lg:w-[42%] lg:min-w-[30rem] lg:shrink-0 lg:rounded-none lg:px-14 lg:pt-3 xl:px-20">
+      <main className="safe-bottom relative -mt-6 flex flex-1 flex-col justify-center rounded-t-3xl bg-brand-primary-soft px-5 pt-4 md:mt-0 md:flex-none lg:w-[42%] lg:min-w-[30rem] lg:shrink-0 lg:rounded-none lg:px-14 lg:pt-3 xl:px-20">
         <div className="mx-auto w-full max-w-md xl:max-w-lg">
           <img
             src={titularStudioLogo}
             alt="Titular Studio"
             width={1153}
             height={431}
-            className="mx-auto h-auto w-[17rem] max-w-full md:w-[23rem] lg:mx-0 lg:w-full"
+            className="mx-auto h-auto w-[20rem] max-w-full md:w-[23rem] lg:mx-0 lg:w-full"
           />
-          <h1 className="mt-1 text-balance text-center text-lg leading-snug md:text-2xl text-brand-ink lg:mt-3 lg:text-left lg:text-[1.75rem] lg:leading-tight lg:tracking-tight">
+          <h1 className="mt-1 text-balance text-center text-xl leading-snug md:text-2xl text-brand-ink lg:mt-3 lg:text-left lg:text-[1.75rem] lg:leading-tight lg:tracking-tight">
             La forma más rápida de publicar noticias en redes sociales
           </h1>
-          <div className="mt-5 lg:mt-7">
+          <div className="mt-7 md:mt-5 lg:mt-7">
             <LoginForm />
           </div>
           <p className="mt-2 hidden text-center text-sm text-brand-navy lg:block">El acceso es por invitación de tu medio.</p>

@@ -334,21 +334,37 @@
   padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
 }
 
+/* Phone welcome: the isotype bleeding off the orange band, tone on tone */
+.welcome-band {
+  position: relative;
+  overflow: hidden;
+}
+
+.welcome-band::before {
+  content: '';
+  position: absolute;
+  inset: -20% -12% -90% 42%;
+  background-color: var(--color-brand-primary-hover);
+  mask: url('./assets/titular-studio-isotipo.png') center / contain no-repeat;
+}
+
 /*
-  Showcase of the welcome screen. The cards are measured in --unit, taken from the space of the showcase: together
-  they need about 98 units of width, so they always fit whole on desktop; on phones they may run past the bottom.
+  Showcase of the welcome screen, from tablets up. The cards are measured in --unit and need about 98 units of width.
+  It comes from the space the form leaves: above it on upright tablets (where the taller card may run under the
+  form), beside it on desktop. Container units are avoided: Chrome resolves them to 0 in the upright layout.
 */
+/* The cards never stretch the page: the showcase takes the space that is left */
 .welcome-showcase {
-  container-type: size;
+  contain: size;
 }
 
 .welcome-showcase > div {
-  --unit: min(1.35cqh, 0.94cqw);
+  --unit: min((100dvh - 33rem) * 0.0125, 0.94vw);
 }
 
 @media (width >= 64rem) {
   .welcome-showcase > div {
-    --unit: min(1.08cqh, 0.9cqw);
+    --unit: min(1.08dvh, (100vw - max(42vw, 30rem)) * 0.009);
   }
 }
 
