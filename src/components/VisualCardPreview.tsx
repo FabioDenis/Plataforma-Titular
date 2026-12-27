@@ -31,6 +31,8 @@ import { HermesCardCanvas } from './HermesCardCanvas';
 import { EDITOR_TABS, HermesUnifiedEditorControls } from './HermesUnifiedEditorControls';
 import { ScaledCard } from './mobile/ScaledCard';
 import { PreparedImage, ShareSheet } from './mobile/ShareSheet';
+import { StatusChip } from './mobile/StatusChip';
+import { PublishedToggle } from './PublishedToggle';
 import { buildCopyText } from '../utils/captionLengths';
 import { isIos } from '../pwa/pwa';
 import { exportCardToExactPng } from '../utils/imageExportHelper';
@@ -635,7 +637,13 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
           </p>
         </div>
 
-        <div className="relative flex items-center gap-2">
+        <div className="relative flex flex-wrap items-center gap-2">
+          {onSetPublished && (
+            <>
+              <StatusChip status={isPublished ? 'published' : 'ready'} />
+              <PublishedToggle isPublished={isPublished} onChange={onSetPublished} />
+            </>
+          )}
           {/* Single entry point for publishing: menu with the destinations */}
           <button
             onClick={() => setShowPublishMenu((v) => !v)}
@@ -740,6 +748,15 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
               <strong>{handoffStatus.platform === 'instagram' ? 'Instagram' : 'Facebook'}</strong> se abrió en una pestaña
               nueva: adjuntá el archivo descargado y pegá el texto (Ctrl+V).
             </>
+          )}
+          {onSetPublished && !isPublished && (
+            <button
+              type="button"
+              onClick={() => onSetPublished(true)}
+              className="ml-1 cursor-pointer font-bold underline underline-offset-4"
+            >
+              ¿Ya la publicaste? Marcala como publicada
+            </button>
           )}
         </div>
       )}

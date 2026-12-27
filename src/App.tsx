@@ -504,7 +504,7 @@ function MainAppContent() {
             />
 
             {!(currentArticle && currentPosts) && (
-              <RecentPublications publications={history} onOpen={handleSelectHistoryItem} onOpenAll={() => setIsHistoryOpen(true)} />
+              <RecentPublications publications={history} onOpen={handleSelectHistoryItem} onOpenAll={() => setIsHistoryOpen(true)} onSetPublished={handleSetPublished} />
             )}
 
             {/* Results Display Area */}
@@ -537,6 +537,8 @@ function MainAppContent() {
                     branding={branding}
                     activeIdentity={activeIdentity}
                     captions={shownCaptions}
+                    isPublished={currentStatus === 'published'}
+                    onSetPublished={(published) => currentHistoryItem && handleSetPublished(currentHistoryItem.id, published)}
                   />
 
                   <div className="result-texts space-y-6">
@@ -593,6 +595,7 @@ function MainAppContent() {
         onSelectResult={handleSelectHistoryItem}
         onClearHistory={handleClearHistory}
         onDeleteResult={handleDeleteHistoryItem}
+        onSetPublished={handleSetPublished}
       />
 
       <IntegrationsModal
