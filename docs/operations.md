@@ -22,7 +22,7 @@ returned a real scraped article (title + subtitle + full content); Hosting rewri
 ## 2. Architecture
 
 ```text
-titular-53a66.web.app  (custom domain titular.com.ar pending DNS)
+titular-53a66.web.app  (own custom domain pending)
       │
       ▼
 Firebase Hosting (CDN)
@@ -164,7 +164,7 @@ To enable:
    done
    gcloud run deploy titular-api --project titular-53a66 --region southamerica-east1 \
      --service-account "$SA" --allow-unauthenticated --max-instances 1 --quiet \
-     --set-env-vars "NODE_ENV=production,APP_URL=https://titular.com.ar,FIRESTORE_DATABASE_ID=(default),MERCADOPAGO_REQUIRE_SIGNATURE=true" \
+     --set-env-vars "NODE_ENV=production,APP_URL=https://titular-53a66.web.app,FIRESTORE_DATABASE_ID=(default),MERCADOPAGO_REQUIRE_SIGNATURE=true" \
      --set-secrets "GEMINI_API_KEY=GEMINI_API_KEY:latest,MERCADOPAGO_ACCESS_TOKEN=MERCADOPAGO_ACCESS_TOKEN:latest,MERCADOPAGO_WEBHOOK_SECRET=MERCADOPAGO_WEBHOOK_SECRET:latest,META_APP_SECRET=META_APP_SECRET:latest,META_TOKEN_ENCRYPTION_KEY=META_TOKEN_ENCRYPTION_KEY:latest"
    ```
 4. After the custom domain is live, configure webhook/redirect URLs in the
@@ -172,11 +172,13 @@ To enable:
 
 ## 6. Custom domain (pending)
 
-1. Firebase Console → Hosting → Add custom domain → `titular.com.ar`.
+1. Firebase Console → Hosting → Add custom domain → `<own-domain>`.
 2. Add the DNS records shown by Firebase at the domain registrar.
 3. Wait for the TLS certificate to be issued (minutes to hours).
-4. `APP_URL` is already `https://titular.com.ar` in Cloud Run — nothing else to
-   change in the backend.
+4. Set `APP_URL` in Cloud Run to the new domain (`--update-env-vars`) and add it to the
+   authorized domains of Firebase Auth.
+
+`titular.com.ar` belongs to someone else: never use it here or in `APP_URL`.
 
 ## 7. Known issues / pending work
 

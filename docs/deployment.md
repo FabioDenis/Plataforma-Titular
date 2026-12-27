@@ -3,7 +3,7 @@
 Target architecture (one repository, one Firebase project, one visible domain):
 
 ```text
-titular.com.ar
+titular-53a66.web.app
       │
       ▼
 Firebase Hosting ──── serves dist/ (React + Vite build)
@@ -154,7 +154,7 @@ and Firebase Auth.
 | Variable | Notes |
 |---|---|
 | `NODE_ENV` | `production` (also set in Dockerfile) |
-| `APP_URL` | `https://titular.com.ar` — drives Meta redirect URI + MP `notification_url` |
+| `APP_URL` | `https://titular-53a66.web.app` — drives Meta redirect URI + MP `notification_url` |
 | `FIRESTORE_DATABASE_ID` | `(default)` |
 | `TRIAL_PUBLICATIONS`, `MAX_ARTICLE_INPUT_CHARS` | limits |
 | `EXTRACT_RATE_LIMIT_PER_MINUTE`, `PROXY_IMAGE_RATE_LIMIT_PER_MINUTE` | per-user request limits (defaults `30` and `120`); in-memory, valid only with `--max-instances 1` |
@@ -257,13 +257,13 @@ process (Vite middleware, single origin) — a Vite dev proxy is therefore
 ## 9. Public endpoints & webhooks (Phase 12)
 
 URLs to configure **after** the domain is live (do not change now):
-`APP_URL=https://titular.com.ar` drives both. Update in: Mercado Pago app
+`APP_URL=https://titular-53a66.web.app` drives both. Update in: Mercado Pago app
 (notification_url) and Meta app dashboard (Valid OAuth Redirect URIs).
 
 | Public endpoint | Protection | Post-deploy action |
 |---|---|---|
-| `POST /api/webhooks/mercadopago` | HMAC signature when `MERCADOPAGO_REQUIRE_SIGNATURE=true` | Set MP `notification_url` = `https://titular.com.ar/api/webhooks/mercadopago`; keep signature flag `true` in production |
-| `GET /api/meta/oauth/callback` | HMAC-signed OAuth `state` (20 min TTL, `META_APP_SECRET`) | Add `https://titular.com.ar/api/meta/oauth/callback` to Meta Valid OAuth Redirect URIs (`META_REDIRECT_URI`) |
+| `POST /api/webhooks/mercadopago` | HMAC signature when `MERCADOPAGO_REQUIRE_SIGNATURE=true` | Set MP `notification_url` = `https://titular-53a66.web.app/api/webhooks/mercadopago`; keep signature flag `true` in production |
+| `GET /api/meta/oauth/callback` | HMAC-signed OAuth `state` (20 min TTL, `META_APP_SECRET`) | Add `https://titular-53a66.web.app/api/meta/oauth/callback` to Meta Valid OAuth Redirect URIs (`META_REDIRECT_URI`) |
 | `GET /api/media/render/:id` | unguessable 128-bit IDs | none (by design, for Meta crawlers) |
 
 Endpoints that fetch a caller-supplied URL are **not public**: both require a Firebase ID token and are rate limited per user.
@@ -312,7 +312,7 @@ throw sites (optional UX follow-up).
    npx firebase deploy --only hosting
    ```
 
-6. Connect/verify `titular.com.ar` in Firebase Hosting and update its DNS records at
+6. Connect/verify the own domain in Firebase Hosting and update its DNS records at
    the domain registrar.
 7. Only after the domain works, set `APP_URL`, configure the Mercado Pago webhook,
    and add the Meta OAuth redirect from section 9.
