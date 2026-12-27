@@ -26,7 +26,7 @@ export const HashtagsAndMetadata: React.FC<HashtagsAndMetadataProps> = ({ posts,
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div className="result-grid grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* Hashtags Card */}
         <div className="rounded-xl border border-brand-navy/15 bg-white p-5 shadow-card">
           <div className="flex items-center justify-between mb-3">

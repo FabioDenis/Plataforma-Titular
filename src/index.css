@@ -292,6 +292,23 @@
   }
 }
 
+/* Texts of a publication beside the card: in that narrow column their two-part rows are stacked */
+@media (width >= 96rem) {
+  .result-texts > div {
+    max-width: none;
+    padding-inline: 0;
+  }
+
+  .result-texts .result-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .result-texts .result-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ---- Phone shell (below 64rem, same limit as useIsMobile) ---- */
 
 /* Full-height layer that follows the area left free by the on-screen keyboard (see useVisibleViewport) */
@@ -315,6 +332,40 @@
 
 .action-bar {
   padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+}
+
+/* Phone welcome: the isotype bleeding off the orange band, tone on tone */
+.welcome-band {
+  position: relative;
+  overflow: hidden;
+}
+
+.welcome-band::before {
+  content: '';
+  position: absolute;
+  inset: -20% -12% -90% 42%;
+  background-color: var(--color-brand-primary-hover);
+  mask: url('./assets/titular-studio-isotipo.png') center / contain no-repeat;
+}
+
+/*
+  Showcase of the welcome screen, from tablets up. The cards are measured in --unit and need about 98 units of width.
+  It comes from the space the form leaves: above it on upright tablets (where the taller card may run under the
+  form), beside it on desktop. Container units are avoided: Chrome resolves them to 0 in the upright layout.
+*/
+/* The cards never stretch the page: the showcase takes the space that is left */
+.welcome-showcase {
+  contain: size;
+}
+
+.welcome-showcase > div {
+  --unit: min((100dvh - 33rem) * 0.0125, 0.94vw);
+}
+
+@media (width >= 64rem) {
+  .welcome-showcase > div {
+    --unit: min(1.08dvh, (100vw - max(42vw, 30rem)) * 0.009);
+  }
 }
 
 .update-notice {

@@ -509,7 +509,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
             </p>
           )}
           <div className="flex min-h-0 flex-1 flex-col p-3">
-            <ScaledCard ratio={currentFormatConfig.height / currentFormatConfig.width}>{cardCanvas}</ScaledCard>
+            <ScaledCard ratio={currentFormatConfig.height / currentFormatConfig.width} canEnlarge>{cardCanvas}</ScaledCard>
           </div>
           {usesPlaceholderPhoto && !openTool && (
             <label className="mx-3 mb-3 flex min-h-12 shrink-0 cursor-pointer items-center justify-between gap-3 rounded-xl bg-brand-primary-soft px-4 text-sm text-brand-ink focus-within:outline-2 focus-within:outline-brand-primary">
@@ -620,7 +620,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
   }
 
   return (
-    <div className="mx-auto max-w-6xl rounded-xl border border-brand-navy/15 bg-white p-4 sm:p-6 shadow-card space-y-6 text-brand-ink">
+    <div className="mx-auto w-full max-w-6xl rounded-xl border border-brand-navy/15 bg-white p-4 sm:p-6 shadow-card space-y-6 text-brand-ink">
       {/* 1. TOP TOOLBAR & EXPORT BUTTON */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-brand-navy/15 pb-4">
         <div>

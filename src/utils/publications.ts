@@ -64,7 +64,7 @@ interface Size {
   height: number;
 }
 
-/** Scale that fits the whole card in the box; the card is never enlarged past its layout size. */
-export function fitCardScale(box: Size, card: Size): number {
-  return Math.max(0, Math.min(1, box.width / card.width, box.height / card.height));
+/** Scale that fits the whole card in the box; by default the card is never enlarged past its layout size. */
+export function fitCardScale(box: Size, card: Size, maxScale = 1): number {
+  return Math.max(0, Math.min(maxScale, box.width / card.width, box.height / card.height));
 }

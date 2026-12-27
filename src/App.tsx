@@ -10,6 +10,7 @@ import { HistoryDrawer } from './components/HistoryDrawer';
 import { BrandingModal } from './components/BrandingModal';
 import { IntegrationsModal } from './components/IntegrationsModal';
 import { IdentitySection } from './components/IdentitySection';
+import { RecentPublications } from './components/RecentPublications';
 import { SplashScreen, WelcomeScreen } from './components/WelcomeScreen';
 import { AdminNewsroomsPanel } from './components/AdminNewsroomsPanel';
 import { EmailVerificationBanner } from './components/EmailVerificationBanner';
@@ -20,9 +21,8 @@ import { MobileTabBar } from './components/mobile/MobileTabBar';
 import { NewPublicationSheet } from './components/mobile/NewPublicationSheet';
 import { PublicationDetail } from './components/mobile/PublicationDetail';
 import { PublicationsInbox } from './components/mobile/PublicationsInbox';
-import { InstallSheet } from './components/mobile/InstallSheet';
 import { UpdateNotice } from './components/UpdateNotice';
-import { promptInstall, usePwa } from './pwa/pwa';
+import { usePwa } from './pwa/pwa';
 import { requestErrorMessage } from './utils/requestError';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { OrganizationProvider, useOrganization } from './context/OrganizationContext';
@@ -41,7 +41,6 @@ import { CaptionPlatform } from './utils/captionLengths';
 import { publicationStatus } from './utils/publications';
 import { Newspaper, CheckCircle2, Building2 } from 'lucide-react';
 
-const INSTALL_DISMISSED_KEY = 'titular_install_dismissed';
 /** Whether this device had a session: decides what to show in the second it takes to check it. */
 const HAD_SESSION_KEY = 'titular_had_session';
 
@@ -108,20 +107,11 @@ function MainAppContent() {
   const isMobileRef = useRef(isMobile);
   isMobileRef.current = isMobile;
 
-  const { isOnline, install } = usePwa();
-  const [isInstallOpen, setIsInstallOpen] = useState(false);
-  const [isInstallDismissed, setIsInstallDismissed] = useState(() => readFlag(INSTALL_DISMISSED_KEY));
-  const handleInstall =
-    install === null ? undefined : () => (install === 'prompt' ? void promptInstall() : setIsInstallOpen(true));
-  const handleDismissInstall = () => {
-    setIsInstallDismissed(true);
-    writeFlag(INSTALL_DISMISSED_KEY, true);
-  };
+  const { isOnline } = usePwa();
 
   useVisibleViewport(isMobile);
-  useBackToClose(isMobile && (isNewOpen || isAccountOpen || isResultOpen || isInstallOpen), () => {
+  useBackToClose(isMobile && (isNewOpen || isAccountOpen || isResultOpen), () => {
     setIsNewOpen(false);
-    setIsInstallOpen(false);
     setIsAccountOpen(false);
     setIsResultOpen(false);
   });
@@ -402,7 +392,7 @@ function MainAppContent() {
   if (!user && !(isAuthLoading && hadSession)) {
     return (
       <>
-        {isAuthLoading ? <SplashScreen /> : <WelcomeScreen install={install} onPromptInstall={() => void promptInstall()} />}
+        {isAuthLoading ? <SplashScreen /> : <WelcomeScreen />}
         <UpdateNotice />
       </>
     );
@@ -424,7 +414,6 @@ function MainAppContent() {
             onOpenAdmin={() => setIsAdminModalOpen(true)}
             onOpenTeam={() => setIsTeamOpen(true)}
             savedCount={history.length}
-            onInstall={install === 'prompt' ? handleInstall : undefined}
           />
         )}
 
@@ -446,8 +435,6 @@ function MainAppContent() {
                 organizationName={user && organization ? organizationName : ''}
                 isReady={workspace.historyReady}
                 isOnline={isOnline}
-                onInstall={isInstallDismissed ? undefined : handleInstall}
-                onDismissInstall={handleDismissInstall}
                 publications={history}
                 generatingStep={isLoading ? loadingStep : null}
                 error={isNewOpen ? null : error}
@@ -489,7 +476,6 @@ function MainAppContent() {
               error={error}
               isOnline={isOnline}
             />
-            <InstallSheet isOpen={isInstallOpen} onClose={() => setIsInstallOpen(false)} />
             <AccountSheet
               isOpen={isAccountOpen}
               onClose={() => setIsAccountOpen(false)}
@@ -498,7 +484,6 @@ function MainAppContent() {
               onOpenBranding={() => setIsBrandingOpen(true)}
               onOpenTeam={isTeamManager ? () => setIsTeamOpen(true) : undefined}
               onOpenAdmin={isAdmin ? () => setIsAdminModalOpen(true) : undefined}
-              onInstall={handleInstall}
               onSignOut={() => void logout()}
             />
           </>
@@ -518,9 +503,13 @@ function MainAppContent() {
               onOpenIdentityModal={() => setActiveView('identity')}
             />
 
+            {!(currentArticle && currentPosts) && (
+              <RecentPublications publications={history} onOpen={handleSelectHistoryItem} onOpenAll={() => setIsHistoryOpen(true)} />
+            )}
+
             {/* Results Display Area */}
             {currentArticle && currentPosts && (
-              <div ref={desktopResultRef} className="mx-auto max-w-7xl scroll-mt-20 px-4 py-6 sm:px-6 lg:px-8 space-y-6 animate-fade-in">
+              <div ref={desktopResultRef} className="mx-auto max-w-7xl scroll-mt-20 px-8 py-6 space-y-6 animate-fade-in 2xl:max-w-[110rem]">
                 <div className="flex items-center justify-between border-b border-brand-navy/10 pb-3">
                   <div className="flex items-center gap-3">
                     <div className="flex h-7 w-7 items-center justify-center rounded bg-emerald-50 text-emerald-600">
@@ -539,28 +528,32 @@ function MainAppContent() {
                   </span>
                 </div>
 
-                {/* Extracted Clean Article Card */}
+                {/* The card first; on wide screens its texts go beside it, so everything is in view */}
+                <div className="space-y-6 2xl:grid 2xl:grid-cols-[minmax(0,1fr)_27rem] 2xl:items-start 2xl:gap-6 2xl:space-y-0">
+                  {/* Visual Social Media Card Previews (editor + manual social handoff) */}
+                  <VisualCardPreview
+                    posts={currentPosts}
+                    article={currentArticle}
+                    branding={branding}
+                    activeIdentity={activeIdentity}
+                    captions={shownCaptions}
+                  />
+
+                  <div className="result-texts space-y-6">
+                    {/* Social Captions Tabs */}
+                    <CaptionsTabs
+                      posts={currentPosts}
+                      callToAction={activeIdentity.editorial?.callToAction}
+                      onRequestLongCaptions={handleRequestLongCaptions}
+                      onCaptionsChange={setShownCaptions}
+                    />
+
+                    {/* Hashtags, Keywords & Article Metadata */}
+                    <HashtagsAndMetadata posts={currentPosts} article={currentArticle} />
+                  </div>
+                </div>
+
                 <ExtractedArticleCard article={currentArticle} />
-
-                {/* Visual Social Media Card Previews (editor + manual social handoff) */}
-                <VisualCardPreview
-                  posts={currentPosts}
-                  article={currentArticle}
-                  branding={branding}
-                  activeIdentity={activeIdentity}
-                  captions={shownCaptions}
-                />
-
-                {/* Social Captions Tabs */}
-                <CaptionsTabs
-                  posts={currentPosts}
-                  callToAction={activeIdentity.editorial?.callToAction}
-                  onRequestLongCaptions={handleRequestLongCaptions}
-                  onCaptionsChange={setShownCaptions}
-                />
-
-                {/* Hashtags, Keywords & Article Metadata */}
-                <HashtagsAndMetadata posts={currentPosts} article={currentArticle} />
               </div>
             )}
           </main>

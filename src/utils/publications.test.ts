@@ -74,4 +74,5 @@ test('the card scale fits both sides of the box and never enlarges the card', ()
   assert.equal(fitCardScale({ width: 2000, height: 262.5 }, card), 0.5);
   assert.equal(fitCardScale({ width: 2000, height: 2000 }, card), 1);
   assert.equal(fitCardScale({ width: 0, height: 100 }, card), 0);
+  assert.equal(fitCardScale({ width: 840, height: 2000 }, card, Infinity), 2);
 });

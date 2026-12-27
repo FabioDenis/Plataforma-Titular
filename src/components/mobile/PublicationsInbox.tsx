@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Download, Loader2, MoreVertical, Newspaper, Plus, Search, Send, Trash2, Undo2, WifiOff, X } from 'lucide-react';
+import { Loader2, MoreVertical, Newspaper, Plus, Search, Send, Trash2, Undo2, WifiOff } from 'lucide-react';
 import titularStudioLogo from '../../assets/titular-studio-logo.png';
 import { GeneratedNewsResult } from '../../types';
 import { filterPublications, PublicationFilter, publicationStatus, relativeTime } from '../../utils/publications';
@@ -18,9 +18,6 @@ interface PublicationsInboxProps {
   organizationName: string;
   isReady: boolean;
   isOnline: boolean;
-  /** Offers installing the app; absent when it is installed, not possible or already declined. */
-  onInstall?: () => void;
-  onDismissInstall: () => void;
   publications: GeneratedNewsResult[];
   /** Current step while a publication is being generated, or null. */
   generatingStep: string | null;
@@ -35,8 +32,6 @@ export const PublicationsInbox: React.FC<PublicationsInboxProps> = ({
   organizationName,
   isReady,
   isOnline,
-  onInstall,
-  onDismissInstall,
   publications,
   generatingStep,
   error,
@@ -63,7 +58,7 @@ export const PublicationsInbox: React.FC<PublicationsInboxProps> = ({
   };
 
   return (
-    <main className="mx-auto max-w-2xl px-4 pb-44 pt-3">
+    <main className="mx-auto max-w-5xl px-4 pb-44 pt-3 md:px-8">
       <div className="flex items-center justify-between gap-3">
         <img src={titularStudioLogo} alt="Titular Studio" width={1153} height={431} className="-ml-1 h-11 w-auto" />
         <span className="min-w-0 truncate text-sm font-medium text-brand-navy/80">{organizationName}</span>
@@ -81,27 +76,6 @@ export const PublicationsInbox: React.FC<PublicationsInboxProps> = ({
           <WifiOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           Sin conexión. Podés seguir editando lo que tengas abierto; para generar y descargar hace falta internet.
         </p>
-      )}
-
-      {onInstall && (
-        <div className="mt-3 flex items-center gap-1 rounded-2xl border border-brand-navy/15 bg-white pl-4">
-          <Download className="h-5 w-5 shrink-0 text-brand-primary-deep" aria-hidden="true" />
-          <button
-            type="button"
-            onClick={onInstall}
-            className="min-h-12 flex-1 cursor-pointer px-2 text-left text-sm font-bold text-brand-ink"
-          >
-            Instalá Titular en tu celular
-          </button>
-          <button
-            type="button"
-            onClick={onDismissInstall}
-            aria-label="No instalar por ahora"
-            className="flex h-12 w-11 shrink-0 cursor-pointer items-center justify-center text-brand-navy/80"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
       )}
 
       {publications.length > 0 && (
@@ -181,7 +155,7 @@ export const PublicationsInbox: React.FC<PublicationsInboxProps> = ({
           </button>
         </div>
       ) : (
-        <ul className="mt-4 space-y-3">
+        <ul className="mt-4 grid gap-3 md:grid-cols-2 md:gap-4">
           {visible.map((item) => (
             <li key={item.id} className="flex rounded-2xl border border-brand-navy/10 bg-white shadow-card">
               <button
