@@ -1,3 +1,5 @@
+import type { BrandStripFields } from './utils/brandStrip';
+
 export const DEFAULT_TRIAL_PUBLICATION_LIMIT = 3;
 
 export type OrgType =
@@ -160,6 +162,8 @@ export interface OrganizationIdentity {
   activeOfficialTemplateCustomization?: any;
   /** Saved customization per official template id, shared by the whole newsroom. */
   templateCustomizations?: Record<string, any>;
+  /** Brand strip at the foot of the cards; unset = the outlet has none. See src/utils/brandStrip.ts. */
+  brandStrip?: BrandStripFields;
   sampleImagesCount: number;
   sampleCaptionsCount: number;
   isTrained: boolean;

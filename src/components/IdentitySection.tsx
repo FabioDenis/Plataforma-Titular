@@ -13,6 +13,7 @@ import {
   ExternalLink,
   Instagram,
   AtSign,
+  PanelBottom,
 } from 'lucide-react';
 import {
   OrganizationIdentity,
@@ -21,7 +22,9 @@ import {
 } from '../types';
 import { useOrganization } from '../hooks/useOrganization';
 import { HermesTemplatesGallery } from './HermesTemplatesGallery';
+import { BrandStripTab } from './BrandStripControls';
 import { SocialIcon } from './SocialIcons';
+import type { BrandStripFields } from '../utils/brandStrip';
 import {
   normalizeSocialHandle,
   rawSocialHandle,
@@ -47,7 +50,8 @@ const SocialPreviewHint: React.FC<{ network: SocialNetwork; value: string }> = (
 
 interface IdentitySectionProps {
   currentIdentity?: OrganizationIdentity;
-  onUpdateIdentity: (updated: OrganizationIdentity) => void;
+  /** Resolves to false when the identity could not be saved. */
+  onUpdateIdentity: (updated: OrganizationIdentity) => Promise<boolean>;
   allIdentities?: OrganizationIdentity[];
   onSelectIdentity?: (identity: OrganizationIdentity | string) => void;
   onCreateNewIdentity?: (name: string, orgType: OrgType) => void;
@@ -73,8 +77,11 @@ export const IdentitySection: React.FC<IdentitySectionProps> = ({
     allIdentities.find((i) => i.id === activeIdentityId) ||
     allIdentities[0];
 
-  const [activeTab, setActiveTab] = useState<'profile' | 'logo' | 'editorial' | 'templates'>('profile');
+  const [activeTab, setActiveTab] = useState<'profile' | 'logo' | 'strip' | 'editorial' | 'templates'>('profile');
   const [notification, setNotification] = useState<string | null>(null);
+
+  // Unsaved strip, kept here so that changing tabs does not lose it.
+  const [stripDraft, setStripDraft] = useState<{ identityId: string; fields: BrandStripFields } | null>(null);
 
   const showToast = (msg: string) => {
     setNotification(msg);
@@ -159,6 +166,16 @@ export const IdentitySection: React.FC<IdentitySectionProps> = ({
     }
   };
 
+  const stripFields = stripDraft?.identityId === currentIdentity.id ? stripDraft.fields : currentIdentity.brandStrip ?? {};
+  const handleSaveStrip = async () => {
+    const saved = await onUpdateIdentity({ ...currentIdentity, brandStrip: stripFields });
+    if (!saved) return false;
+    // Whatever was edited while saving stays as a draft.
+    setStripDraft((draft) => (draft?.fields === stripFields ? null : draft));
+    showToast('Zócalo guardado.');
+    return true;
+  };
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 space-y-5 text-brand-ink">
       {/* Notification Toast */}
@@ -206,7 +223,7 @@ export const IdentitySection: React.FC<IdentitySectionProps> = ({
         </div>
 
         {/* TABS NAVIGATION */}
-        <div className="grid grid-cols-4 lg:flex border-b border-brand-navy/10 gap-1 text-xs pt-1">
+        <div className="grid grid-cols-3 sm:grid-cols-5 lg:flex border-b border-brand-navy/10 gap-1 text-xs pt-1">
           <button
             type="button"
             onClick={() => setActiveTab('profile')}
@@ -231,6 +248,19 @@ export const IdentitySection: React.FC<IdentitySectionProps> = ({
           >
             <Upload className="h-3.5 w-3.5" />
             <span>Logo e Isotipo</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('strip')}
+            className={`flex flex-col lg:flex-row items-center max-lg:min-h-14 max-lg:justify-center max-lg:text-center gap-1.5 pb-2 px-1 lg:px-3 border-b-2 transition-colors cursor-pointer lg:whitespace-nowrap ${
+              activeTab === 'strip'
+                ? 'border-brand-primary text-brand-ink font-medium'
+                : 'border-transparent text-brand-navy/60 hover:text-brand-navy'
+            }`}
+          >
+            <PanelBottom className="h-3.5 w-3.5" />
+            <span>Zócalo</span>
           </button>
 
           <button
@@ -392,6 +422,15 @@ export const IdentitySection: React.FC<IdentitySectionProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {activeTab === 'strip' && (
+        <BrandStripTab
+          identity={currentIdentity}
+          fields={stripFields}
+          onChange={(fields) => setStripDraft({ identityId: currentIdentity.id, fields })}
+          onSave={handleSaveStrip}
+        />
       )}
 
       {/* TAB 4: EDITORIAL GUIDELINES */}

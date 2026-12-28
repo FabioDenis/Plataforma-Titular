@@ -18,8 +18,9 @@ Branch `feat/brand-strip`. Replaces the first version (commit 54d9814), where th
 
 | ID | Specs | Route | Commit |
 |---|---|---|---|
-| T1 | S1-S9 | gentle-ai-worker; inline by the parent if unavailable | pending |
+| T1 | S1-S9 | gentle-ai-worker; corrections inline by the parent | the commit that adds this line |
 
 ## Log
 
 - **L1** (user): "bien, me gusta, deberia tener mas opciones de edicion, tomar la identidad del medio, nombre logo y jugar con eso / el que esta actualmente es iogual a la referencia y justamente es lo q no quiere, que sea igual, otra cosa agreguemos el zocalo como opcion en identidad, en la generacion solo dejemos para activarlo o no, pero que la carga del zocalo edicion y modificacion quede en la identidad"
+- **L2** (evidence): built by the worker; `npm run lint`, 296 unit tests and the frontend build pass. The seven styles and an own image were exported in Chrome and Playwright WebKit and match the preview. Parent corrections: a saved strip shows by default, the preview fits the window, the capsule sits inside the card panel, and `corner-*` styles are left out of the export because recent Safari lost every rounded corner. Not exercised: saving to Firestore and the generator switch with a saved strip (local uses the production database).

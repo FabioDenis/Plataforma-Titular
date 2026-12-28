@@ -121,12 +121,16 @@ function MainAppContent() {
     identities[0] ||
     { ...DEFAULT_IDENTITY, name: organization?.name || DEFAULT_IDENTITY.name };
 
-  const persist = (action: Promise<void>, message: string) => {
-    action.catch((err) => {
-      console.error(message, err);
-      setError(`${message} Revisá tu conexión e intentá nuevamente.`);
-    });
-  };
+  /** Resolves to false when it could not be saved. */
+  const persist = (action: Promise<void>, message: string): Promise<boolean> =>
+    action.then(
+      () => true,
+      (err) => {
+        console.error(message, err);
+        setError(`${message} Revisá tu conexión e intentá nuevamente.`);
+        return false;
+      }
+    );
 
   // On desktop the result is below the form, out of sight on most screens.
   const desktopResultRef = useRef<HTMLDivElement>(null);
@@ -347,9 +351,8 @@ function MainAppContent() {
     );
   };
 
-  const handleUpdateIdentity = (updated: OrganizationIdentity) => {
+  const handleUpdateIdentity = (updated: OrganizationIdentity) =>
     persist(workspace.saveIdentity(updated), 'No se pudo guardar la identidad.');
-  };
 
   const handleDeleteIdentity = (id: string) => {
     if (identities.length <= 1) return;

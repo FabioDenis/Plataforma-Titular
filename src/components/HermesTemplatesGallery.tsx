@@ -17,6 +17,7 @@ import {
 import { OrganizationIdentity } from '../types';
 import { useOrganization } from '../hooks/useOrganization';
 import { HermesCardCanvas } from './HermesCardCanvas';
+import { brandStripFor } from '../utils/brandStrip';
 import { HermesUnifiedEditorControls } from './HermesUnifiedEditorControls';
 
 interface HermesTemplatesGalleryProps {
@@ -372,6 +373,7 @@ export const HermesTemplatesGallery: React.FC<HermesTemplatesGalleryProps> = ({
                   mediaName={mediaName}
                   websiteText={mediaWebsite}
                   socialSource={currentIdentity}
+                  strip={brandStripFor(currentIdentity)}
                   imageZoom={imageZoom}
                   imageOffsetX={imageOffsetX}
                   imageOffsetY={imageOffsetY}

@@ -1,7 +1,7 @@
 import { toSvg } from 'html-to-image';
 import { blankImages, Box, placeImage } from './cardLayers';
 import { buildFontEmbedCss } from './fontEmbed';
-import { withExactFontSize } from './exportStyles';
+import { exportedStyleProperties } from './exportStyles';
 import { getClientAuth } from '../lib/firebase';
 
 /**
@@ -151,7 +151,7 @@ export async function exportCardToExactPng({ cardElement, targetWidth, targetHei
     blankImages(
       await toSvg(cardElement, {
         fontEmbedCSS,
-        includeStyleProperties: withExactFontSize(Array.from(getComputedStyle(cardElement))),
+        includeStyleProperties: exportedStyleProperties(Array.from(getComputedStyle(cardElement))),
         // The photo goes under the snapshot, so the card background is painted on the canvas instead.
         style: { backgroundColor: 'transparent' },
         filter: (node) => !(node instanceof Element && node.hasAttribute('data-card-photo')),

@@ -27,6 +27,7 @@ import {
   HermesCardFormat,
   HERMES_CARD_FORMATS,
 } from '../data/hermesOfficialTemplates';
+import { brandStripFor } from '../utils/brandStrip';
 import { HermesCardCanvas } from './HermesCardCanvas';
 import { EDITOR_TABS, HermesUnifiedEditorControls } from './HermesUnifiedEditorControls';
 import { ScaledCard } from './mobile/ScaledCard';
@@ -197,6 +198,11 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
       secondaryColor: activeIdentity?.visual?.secondaryColor || template.defaultCustomization.secondaryColor,
     });
   };
+
+  // Switch of the brand strip on the open card: unset, the identity decides; another article starts over.
+  const [showStrip, setShowStrip] = useState<boolean | undefined>(undefined);
+  useEffect(() => setShowStrip(undefined), [article, activeIdentity?.id]);
+  const strip = brandStripFor(activeIdentity, showStrip);
 
   // 6. DOWNLOAD / EXPORT PNG LOGIC AT EXACT SELECTED RESOLUTION
   const [isDownloading, setIsDownloading] = useState(false);
@@ -444,6 +450,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
       mediaName={mediaName}
       websiteText={mediaWebsite}
       socialSource={activeIdentity}
+      strip={strip}
       imageZoom={imageZoom}
       imageOffsetX={imageOffsetX}
       imageOffsetY={imageOffsetY}
@@ -483,6 +490,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
       onChangeControlTab={setActiveControlTab}
       isIdentityMode={false}
       socialSource={activeIdentity}
+      stripSwitch={{ hasStrip: Boolean(activeIdentity?.brandStrip), checked: strip !== null, onChange: setShowStrip }}
     />
   );
 
