@@ -178,6 +178,11 @@ test('members share the newsroom workspace: identities, history, branding and ac
     await assertSucceeds(updateDoc(doc(db, `organizations/org_bob/history/news-${uid}`), { publishedAt: 'now' }));
     await assertSucceeds(updateDoc(doc(db, `organizations/org_bob/history/news-${uid}`), { publishedAt: deleteField() }));
     await assertSucceeds(getDocs(collection(db, 'organizations/org_bob/history')));
+    const photo = doc(db, `organizations/org_bob/historyPhotos/news-${uid}`);
+    await assertSucceeds(setDoc(photo, { image: 'data:image/jpeg;base64,AAAA', zoom: 100 }));
+    await assertSucceeds(getDoc(photo));
+    await assertSucceeds(updateDoc(photo, { zoom: 120 }));
+    await assertSucceeds(deleteDoc(photo));
     await assertSucceeds(deleteDoc(doc(db, `organizations/org_bob/history/news-${uid}`)));
     await assertSucceeds(updateDoc(doc(db, 'organizations/org_bob'), { activeIdentityId: `id-${uid}`, branding: { name: 'Bob', accentColor: '#000' } }));
   }
@@ -188,6 +193,7 @@ test('another tenant cannot read or write a newsroom workspace', async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), 'organizations/org_bob/identities/main'), { name: 'Bob Media' });
     await setDoc(doc(ctx.firestore(), 'organizations/org_bob/history/n1'), { createdAt: 'now' });
+    await setDoc(doc(ctx.firestore(), 'organizations/org_bob/historyPhotos/n1'), { image: 'x' });
   });
   const db = as('alice');
   await assertFails(getDoc(doc(db, 'organizations/org_bob/identities/main')));
@@ -197,6 +203,10 @@ test('another tenant cannot read or write a newsroom workspace', async () => {
   await assertFails(setDoc(doc(db, 'organizations/org_bob/history/n2'), { createdAt: 'now' }));
   await assertFails(updateDoc(doc(db, 'organizations/org_bob/history/n1'), { publishedAt: 'now' }));
   await assertFails(deleteDoc(doc(db, 'organizations/org_bob/history/n1')));
+  await assertFails(getDoc(doc(db, 'organizations/org_bob/historyPhotos/n1')));
+  await assertFails(getDocs(collection(db, 'organizations/org_bob/historyPhotos')));
+  await assertFails(setDoc(doc(db, 'organizations/org_bob/historyPhotos/n1'), { image: 'y' }));
+  await assertFails(deleteDoc(doc(db, 'organizations/org_bob/historyPhotos/n1')));
 });
 
 test('a missing organization id can only be probed for the user own default organization', async () => {

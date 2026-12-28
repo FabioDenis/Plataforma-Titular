@@ -389,7 +389,8 @@ function MainAppContent() {
   const organizationName = organization?.name || activeIdentity.name;
   const isTeamManager = Boolean(user && organization?.managerUid && organization.managerUid === user.uid);
   // The history entry carries the live published mark; the open one is a copy from when it was loaded.
-  const currentStatus = publicationStatus(history.find((item) => item.id === currentHistoryItem?.id) ?? {});
+  const currentHistoryEntry = history.find((item) => item.id === currentHistoryItem?.id);
+  const currentStatus = publicationStatus(currentHistoryEntry ?? {});
 
   const identityView = (
     <main className="animate-fade-in">
@@ -479,6 +480,9 @@ function MainAppContent() {
                 status={currentStatus}
                 onSetPublished={(published) => currentHistoryItem && handleSetPublished(currentHistoryItem.id, published)}
                 onExported={handleCardExported}
+                publicationId={currentHistoryItem?.id}
+                hasStoredPhoto={Boolean(currentHistoryEntry?.hasPhoto)}
+                photoStore={workspace.photoStore}
                 onRequestLongCaptions={handleRequestLongCaptions}
               />
             )}
@@ -557,6 +561,9 @@ function MainAppContent() {
                     isPublished={currentStatus === 'published'}
                     onSetPublished={(published) => currentHistoryItem && handleSetPublished(currentHistoryItem.id, published)}
                     onExported={handleCardExported}
+                    publicationId={currentHistoryItem?.id}
+                    hasStoredPhoto={Boolean(currentHistoryEntry?.hasPhoto)}
+                    photoStore={workspace.photoStore}
                   />
 
                   <div className="result-texts space-y-6">

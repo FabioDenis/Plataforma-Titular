@@ -30,6 +30,8 @@ import {
 import { brandStripFor } from '../utils/brandStrip';
 import { HermesCardCanvas } from './HermesCardCanvas';
 import { EDITOR_TABS, HermesUnifiedEditorControls } from './HermesUnifiedEditorControls';
+import { PhotoStore, useCardPhoto } from '../hooks/useCardPhoto';
+import { DEFAULT_FRAMING } from '../utils/storedPhoto';
 import { PlaceholderPhotoDialog } from './PlaceholderPhotoDialog';
 import { ScaledCard } from './mobile/ScaledCard';
 import { PreparedImage, ShareSheet } from './mobile/ShareSheet';
@@ -58,6 +60,10 @@ interface VisualCardPreviewProps {
   onSetPublished?: (published: boolean) => void;
   /** Called with every exported image, for the thumbnail of the publication. */
   onExported?: (cardPng: string, hasOwnPhoto: boolean) => void;
+  /** History entry of the article; its photo is stored under this id. */
+  publicationId?: string;
+  hasStoredPhoto?: boolean;
+  photoStore?: PhotoStore;
 }
 
 /** Tools in the order they are used on a phone; the rest of the labels come from the editor tabs. */
@@ -79,6 +85,9 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
   isPublished = false,
   onSetPublished,
   onExported,
+  publicationId,
+  hasStoredPhoto = false,
+  photoStore,
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -116,37 +125,15 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
   }, [posts, article]);
 
   // 4. IMAGE & LOGO STATE
-  const [customBgImageUrl, setCustomBgImageUrl] = useState<string | null>(null);
-  const [imageZoom, setImageZoom] = useState<number>(100);
-  const [imageOffsetX, setImageOffsetX] = useState<number>(0);
-  const [imageOffsetY, setImageOffsetY] = useState<number>(0);
-
-  // Reset Image Transformations
-  const handleResetImageTransform = () => {
-    setImageZoom(100);
-    setImageOffsetX(0);
-    setImageOffsetY(0);
-  };
-
-  // The photo belongs to its article: without this, the next one opened on desktop kept it.
-  useEffect(() => {
-    setCustomBgImageUrl(null);
-    handleResetImageTransform();
-  }, [article]);
-
-  // Handle Custom Image Upload
-  const handleCustomBgUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (reader.result) {
-          setCustomBgImageUrl(reader.result as string);
-        }
-      };
-      reader.readAsDataURL(file);
-    }
-  };
+  const cardPhoto = useCardPhoto({
+    article,
+    publicationId,
+    hasStoredPhoto,
+    store: photoStore,
+    onError: (message) => setFallbackNotice(message),
+  });
+  const { photo: customBgImageUrl, isLoading: isPhotoLoading, upload: handleCustomBgUpload, remove: handleRemovePhoto } = cardPhoto;
+  const { zoom: imageZoom, offsetX: imageOffsetX, offsetY: imageOffsetY } = cardPhoto.framing;
 
   // Handle Logo Upload
   const [customLogoUrl, setCustomLogoUrl] = useState<string>(
@@ -420,8 +407,8 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
       isOpen={actionWaitingForPhoto !== null}
       onClose={() => setActionWaitingForPhoto(null)}
       onUpload={(e) => {
-        handleCustomBgUpload(e);
         if (e.target.files?.length) setActionWaitingForPhoto(null);
+        handleCustomBgUpload(e);
       }}
       onUseAnyway={() => {
         setAcceptsPlaceholder(true);
@@ -494,8 +481,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
       imageOffsetX={imageOffsetX}
       imageOffsetY={imageOffsetY}
       onChangeImageOffset={(x, y) => {
-        setImageOffsetX(x);
-        setImageOffsetY(y);
+        cardPhoto.changeFraming({ offsetX: x, offsetY: y });
       }}
       format={selectedFormat}
     />
@@ -517,12 +503,12 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
       category={customCategory}
       onChangeCategory={setCustomCategory}
       imageZoom={imageZoom}
-      onChangeImageZoom={setImageZoom}
+      onChangeImageZoom={(zoom) => cardPhoto.changeFraming({ zoom })}
       imageOffsetX={imageOffsetX}
-      onChangeImageOffsetX={setImageOffsetX}
+      onChangeImageOffsetX={(offsetX) => cardPhoto.changeFraming({ offsetX })}
       imageOffsetY={imageOffsetY}
-      onChangeImageOffsetY={setImageOffsetY}
-      onResetImageTransform={handleResetImageTransform}
+      onChangeImageOffsetY={(offsetY) => cardPhoto.changeFraming({ offsetY })}
+      onResetImageTransform={() => cardPhoto.changeFraming(DEFAULT_FRAMING)}
       onUploadImage={handleCustomBgUpload}
       onUploadLogo={handleCustomLogoUpload}
       activeControlTab={controlTab}
@@ -560,7 +546,12 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
           <div className="flex min-h-0 flex-1 flex-col p-3">
             <ScaledCard ratio={currentFormatConfig.height / currentFormatConfig.width} canEnlarge>{cardCanvas}</ScaledCard>
           </div>
-          {usesPlaceholderPhoto && !openTool && (
+          {isPhotoLoading && (
+            <p role="status" className="mx-3 mb-3 flex min-h-12 shrink-0 items-center gap-2 rounded-xl bg-brand-primary-soft px-4 text-sm text-brand-ink">
+              <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" /> Cargando la foto…
+            </p>
+          )}
+          {usesPlaceholderPhoto && !isPhotoLoading && !openTool && (
             <label className="mx-3 mb-3 flex min-h-12 shrink-0 cursor-pointer items-center justify-between gap-3 rounded-xl bg-brand-primary-soft px-4 text-sm text-brand-ink focus-within:outline-2 focus-within:outline-brand-primary">
               La foto es de ejemplo
               <span className="flex items-center gap-2 font-bold">
@@ -599,7 +590,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
                   {openTool === 'image' && customBgImageUrl && (
                     <button
                       type="button"
-                      onClick={() => setCustomBgImageUrl(null)}
+                      onClick={handleRemovePhoto}
                       className="h-11 cursor-pointer px-2 text-sm font-semibold text-brand-navy underline underline-offset-4"
                     >
                       Quitar imagen subida
@@ -626,7 +617,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
             <button
               type="button"
               onClick={withPhotoCheck(handleMobileDownload)}
-              disabled={isDownloading}
+              disabled={isDownloading || isPhotoLoading}
               className="flex h-13 cursor-pointer items-center justify-center gap-2 rounded-xl border border-brand-navy/20 px-4 text-base font-semibold text-brand-ink disabled:opacity-50"
             >
               {isDownloading ? (
@@ -641,7 +632,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
             <button
               type="button"
               onClick={withPhotoCheck(handleOpenShare)}
-              disabled={isDownloading}
+              disabled={isDownloading || isPhotoLoading}
               className="flex h-13 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-primary text-base font-bold text-brand-ink disabled:opacity-50"
             >
               <Send className="h-5 w-5" />
@@ -696,7 +687,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
           {/* Single entry point for publishing: menu with the destinations */}
           <button
             onClick={showPublishMenu ? () => setShowPublishMenu(false) : withPhotoCheck(() => setShowPublishMenu(true))}
-            disabled={handoffBusy !== null}
+            disabled={handoffBusy !== null || isPhotoLoading}
             className="flex items-center gap-2 rounded-lg bg-brand-primary px-5 py-2.5 text-xs font-bold text-brand-ink shadow-none hover:bg-brand-primary-hover transition-all disabled:opacity-50 cursor-pointer"
           >
             {handoffBusy ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
@@ -706,7 +697,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
 
           <button
             onClick={withPhotoCheck(handleDownloadPNG)}
-            disabled={isDownloading}
+            disabled={isDownloading || isPhotoLoading}
             title={`Descargar PNG (${currentFormatConfig.width}x${currentFormatConfig.height})`}
             className="flex items-center justify-center rounded-lg border border-brand-navy/20 bg-white p-2.5 text-brand-navy hover:bg-brand-navy/5 transition-all disabled:opacity-50 cursor-pointer"
           >
@@ -904,13 +895,13 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
             <div className="pt-2 flex items-center justify-between">
               <label className="flex items-center gap-1.5 text-xs font-semibold text-brand-primary-deep hover:text-brand-primary cursor-pointer">
                 <Upload className="h-3.5 w-3.5" />
-                <span>{customBgImageUrl ? 'Cambiar imagen subida' : 'Subir imagen para la noticia'}</span>
+                <span>{isPhotoLoading ? 'Cargando la foto…' : customBgImageUrl ? 'Cambiar imagen subida' : 'Subir imagen para la noticia'}</span>
                 <input type="file" accept="image/*" onChange={handleCustomBgUpload} className="hidden" />
               </label>
 
               {customBgImageUrl && (
                 <button
-                  onClick={() => setCustomBgImageUrl(null)}
+                  onClick={handleRemovePhoto}
                   className="text-[11px] font-medium text-brand-navy/60 hover:text-rose-600 transition-colors cursor-pointer"
                 >
                   Quitar imagen subida
