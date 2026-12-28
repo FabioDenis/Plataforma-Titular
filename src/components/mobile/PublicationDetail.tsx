@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import type { CaptionEdits } from '../../utils/captionLengths';
 import type { PhotoStore } from '../../hooks/useCardPhoto';
 import type { CardEdits } from '../../utils/cardEdits';
 import { ArrowLeft } from 'lucide-react';
@@ -37,6 +38,8 @@ interface PublicationDetailProps {
   photoStore: PhotoStore;
   title: string;
   cardEdits: CardEdits;
+  captionEdits: CaptionEdits;
+  onSaveCaptionEdits: (publicationId: string, changes: CaptionEdits | null) => Promise<void>;
   onSaveCardEdits: (publicationId: string, changes: CardEdits | null) => Promise<void>;
   onRequestLongCaptions: () => Promise<LongCaptionsResult>;
 }
@@ -56,6 +59,8 @@ export const PublicationDetail: React.FC<PublicationDetailProps> = ({
   photoStore,
   title,
   cardEdits,
+  captionEdits,
+  onSaveCaptionEdits,
   onSaveCardEdits,
   onRequestLongCaptions,
 }) => {
@@ -125,6 +130,9 @@ export const PublicationDetail: React.FC<PublicationDetailProps> = ({
           callToAction={activeIdentity.editorial?.callToAction}
           onRequestLongCaptions={onRequestLongCaptions}
           onCaptionsChange={setCaptions}
+          publicationId={publicationId}
+          captionEdits={captionEdits}
+          onSaveCaptionEdits={onSaveCaptionEdits}
         />
       </div>
       <div hidden={tab !== 'hashtags'} className={paneClass}>

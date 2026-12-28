@@ -30,7 +30,7 @@ import {
 import { brandStripFor } from '../utils/brandStrip';
 import { HermesCardCanvas } from './HermesCardCanvas';
 import { EDITOR_TABS, HermesUnifiedEditorControls } from './HermesUnifiedEditorControls';
-import { useCardEdits } from '../hooks/useCardEdits';
+import { useStoredEdits } from '../hooks/useStoredEdits';
 import { PhotoStore, useCardPhoto } from '../hooks/useCardPhoto';
 import { CardEdits } from '../utils/cardEdits';
 import { DEFAULT_FRAMING } from '../utils/storedPhoto';
@@ -100,12 +100,12 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
   const cardRef = useRef<HTMLDivElement>(null);
 
   // 1. CARD: the edits stored with the publication, over the generated texts and the template of the outlet
-  const { edits, change: changeCard, reset: resetCard } = useCardEdits({
-    article,
+  const { edits, change: changeCard, reset: resetCard } = useStoredEdits<CardEdits>({
+    source: article,
     publicationId,
     stored: cardEdits,
     save: onSaveCardEdits,
-    onError: (message) => setFallbackNotice(message),
+    onError: () => setFallbackNotice('No se pudieron guardar los cambios de la placa. Si cerrás la publicación, se pierden.'),
   });
   const [isConfirmingReset, setIsConfirmingReset] = useState(false);
   const resetCardButton = Object.keys(edits).length > 0 && (

@@ -40,6 +40,7 @@ import { useBackToClose, useIsMobile, useVisibleViewport } from './hooks/useMobi
 import { CaptionPlatform } from './utils/captionLengths';
 import { publicationStatus, publicationTitle, shouldStoreThumbnail } from './utils/publications';
 import { readCardEdits } from './utils/cardEdits';
+import { readCaptionEdits } from './utils/captionLengths';
 import { createCardThumbnail } from './utils/cardThumbnail';
 import { Newspaper, CheckCircle2, Building2 } from 'lucide-react';
 
@@ -393,6 +394,7 @@ function MainAppContent() {
   const currentHistoryEntry = history.find((item) => item.id === currentHistoryItem?.id);
   const currentStatus = publicationStatus(currentHistoryEntry ?? {});
   const currentCardEdits = readCardEdits(currentHistoryEntry?.cardEdits);
+  const currentCaptionEdits = readCaptionEdits(currentHistoryEntry?.captionEdits);
 
   const identityView = (
     <main className="animate-fade-in">
@@ -487,6 +489,8 @@ function MainAppContent() {
                 hasStoredPhoto={Boolean(currentHistoryEntry?.hasPhoto)}
                 photoStore={workspace.photoStore}
                 cardEdits={currentCardEdits}
+                captionEdits={currentCaptionEdits}
+                onSaveCaptionEdits={workspace.saveCaptionEdits}
                 onSaveCardEdits={workspace.saveCardEdits}
                 onRequestLongCaptions={handleRequestLongCaptions}
               />
@@ -580,6 +584,9 @@ function MainAppContent() {
                       callToAction={activeIdentity.editorial?.callToAction}
                       onRequestLongCaptions={handleRequestLongCaptions}
                       onCaptionsChange={setShownCaptions}
+                      publicationId={currentHistoryItem?.id}
+                      captionEdits={currentCaptionEdits}
+                      onSaveCaptionEdits={workspace.saveCaptionEdits}
                     />
 
                     {/* Hashtags, Keywords & Article Metadata */}
