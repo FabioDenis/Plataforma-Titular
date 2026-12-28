@@ -30,6 +30,7 @@ import {
 import { brandStripFor } from '../utils/brandStrip';
 import { HermesCardCanvas } from './HermesCardCanvas';
 import { EDITOR_TABS, HermesUnifiedEditorControls } from './HermesUnifiedEditorControls';
+import { PlaceholderPhotoDialog } from './PlaceholderPhotoDialog';
 import { ScaledCard } from './mobile/ScaledCard';
 import { PreparedImage, ShareSheet } from './mobile/ShareSheet';
 import { StatusChip } from './mobile/StatusChip';
@@ -123,6 +124,12 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
     setImageOffsetX(0);
     setImageOffsetY(0);
   };
+
+  // The photo belongs to its article: without this, the next one opened on desktop kept it.
+  useEffect(() => {
+    setCustomBgImageUrl(null);
+    handleResetImageTransform();
+  }, [article]);
 
   // Handle Custom Image Upload
   const handleCustomBgUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -392,6 +399,33 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
   // Notes pasted as text come with a stock photo; notes from a link come without one.
   const usesPlaceholderPhoto = !customBgImageUrl && (!article.mainImage || article.importSourceType === 'text');
 
+  // Before the card leaves the app with the sample photo, the user confirms it once per article.
+  const [actionWaitingForPhoto, setActionWaitingForPhoto] = useState<(() => void) | null>(null);
+  const [acceptsPlaceholder, setAcceptsPlaceholder] = useState(false);
+  useEffect(() => {
+    setActionWaitingForPhoto(null);
+    setAcceptsPlaceholder(false);
+  }, [article]);
+  const withPhotoCheck = (action: () => void) => () => {
+    if (usesPlaceholderPhoto && !acceptsPlaceholder) setActionWaitingForPhoto(() => action);
+    else action();
+  };
+  const placeholderPhotoDialog = (
+    <PlaceholderPhotoDialog
+      isOpen={actionWaitingForPhoto !== null}
+      onClose={() => setActionWaitingForPhoto(null)}
+      onUpload={(e) => {
+        handleCustomBgUpload(e);
+        if (e.target.files?.length) setActionWaitingForPhoto(null);
+      }}
+      onUseAnyway={() => {
+        setAcceptsPlaceholder(true);
+        setActionWaitingForPhoto(null);
+        actionWaitingForPhoto?.();
+      }}
+    />
+  );
+
   const effectiveBgImage =
     customBgImageUrl ||
     article.mainImage ||
@@ -586,7 +620,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
           <div className="action-bar order-last flex shrink-0 gap-2 border-t border-brand-navy/15 bg-white px-4 pt-3">
             <button
               type="button"
-              onClick={handleMobileDownload}
+              onClick={withPhotoCheck(handleMobileDownload)}
               disabled={isDownloading}
               className="flex h-13 cursor-pointer items-center justify-center gap-2 rounded-xl border border-brand-navy/20 px-4 text-base font-semibold text-brand-ink disabled:opacity-50"
             >
@@ -601,7 +635,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
             </button>
             <button
               type="button"
-              onClick={handleOpenShare}
+              onClick={withPhotoCheck(handleOpenShare)}
               disabled={isDownloading}
               className="flex h-13 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-primary text-base font-bold text-brand-ink disabled:opacity-50"
             >
@@ -611,6 +645,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
           </div>
         )}
 
+        {placeholderPhotoDialog}
         <ShareSheet
           isOpen={isShareOpen && isScreenOpen}
           onClose={() => setIsShareOpen(false)}
@@ -631,6 +666,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
 
   return (
     <div className="mx-auto w-full max-w-6xl rounded-xl border border-brand-navy/15 bg-white p-4 sm:p-6 shadow-card space-y-6 text-brand-ink">
+      {placeholderPhotoDialog}
       {/* 1. TOP TOOLBAR & EXPORT BUTTON */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-brand-navy/15 pb-4">
         <div>
@@ -654,7 +690,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
           )}
           {/* Single entry point for publishing: menu with the destinations */}
           <button
-            onClick={() => setShowPublishMenu((v) => !v)}
+            onClick={showPublishMenu ? () => setShowPublishMenu(false) : withPhotoCheck(() => setShowPublishMenu(true))}
             disabled={handoffBusy !== null}
             className="flex items-center gap-2 rounded-lg bg-brand-primary px-5 py-2.5 text-xs font-bold text-brand-ink shadow-none hover:bg-brand-primary-hover transition-all disabled:opacity-50 cursor-pointer"
           >
@@ -664,7 +700,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
           </button>
 
           <button
-            onClick={handleDownloadPNG}
+            onClick={withPhotoCheck(handleDownloadPNG)}
             disabled={isDownloading}
             title={`Descargar PNG (${currentFormatConfig.width}x${currentFormatConfig.height})`}
             className="flex items-center justify-center rounded-lg border border-brand-navy/20 bg-white p-2.5 text-brand-navy hover:bg-brand-navy/5 transition-all disabled:opacity-50 cursor-pointer"
