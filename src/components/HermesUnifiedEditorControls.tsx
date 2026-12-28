@@ -5,6 +5,7 @@ import {
   Image as ImageIcon,
   SlidersHorizontal,
   Layers,
+  PanelBottom,
   LayoutTemplate,
   AlignLeft,
   AlignCenter,
@@ -39,6 +40,7 @@ import {
   CATEGORY_STYLE_OPTIONS,
   COMPOSITION_POSITION_OPTIONS,
 } from '../data/hermesOfficialTemplates';
+import { BrandStripSwitch, type BrandStripSwitchProps } from './BrandStripControls';
 import { groupFontsByCategory, matchFontWeight, pickAvailableWeight, rememberSavedFont } from '../utils/fonts';
 import {
   WEBSITE_LINK_DEFAULTS,
@@ -130,6 +132,7 @@ export const EDITOR_TABS = [
   { id: 'logo', label: 'Logotipo', icon: Building2 },
   { id: 'image', label: 'Imagen & Fondo', icon: ImageIcon },
   { id: 'composition', label: 'Composición', icon: Layers },
+  { id: 'strip', label: 'Zócalo', icon: PanelBottom },
 ];
 
 const SOCIAL_STYLE_LABELS: Record<SocialStyle, string> = { 'icon-handle': 'Ícono + usuario', 'icon-only': 'Solo íconos' };
@@ -490,6 +493,8 @@ export interface HermesUnifiedEditorControlsProps {
   onlyActivePanel?: boolean;
   /** The outlet's social accounts (active identity), offered in "Más opciones: Redes en la placa". */
   socialSource?: SocialHandleSource;
+  /** Switch of the brand strip on this card; without it the "Zócalo" tool is not offered (it is edited in Identidad). */
+  stripSwitch?: BrandStripSwitchProps;
 }
 
 const PRESET_COLOR_SWATCHES = [
@@ -530,6 +535,7 @@ export const HermesUnifiedEditorControls: React.FC<HermesUnifiedEditorControlsPr
   isIdentityMode = false,
   onlyActivePanel = false,
   socialSource,
+  stripSwitch,
 }) => {
   const update = (partial: Partial<HermesTemplateCustomization>) => {
     onChangeCustomization({
@@ -625,7 +631,7 @@ export const HermesUnifiedEditorControls: React.FC<HermesUnifiedEditorControlsPr
       {/* 1. TOP TAB NAVIGATION BAR (2 rows of 4 so every label stays readable) */}
       {!onlyActivePanel && (
         <div className="grid grid-cols-4 border-b border-brand-navy/15 bg-white p-1.5 gap-1">
-          {EDITOR_TABS.map((tab) => {
+          {EDITOR_TABS.filter((tab) => tab.id !== 'strip' || stripSwitch).map((tab) => {
             const Icon = tab.icon;
             const isActive = activeControlTab === tab.id;
             return (
@@ -1852,6 +1858,8 @@ export const HermesUnifiedEditorControls: React.FC<HermesUnifiedEditorControlsPr
             </div>
           </div>
         )}
+
+        {activeControlTab === 'strip' && stripSwitch && <BrandStripSwitch {...stripSwitch} />}
 
         {/* ======================================================== */}
         {/* TAB 7: COMPOSICIÓN & ESTRUCTURA (REEMPLAZO DE EFECTOS) */}

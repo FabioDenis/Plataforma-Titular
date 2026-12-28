@@ -121,12 +121,16 @@ function MainAppContent() {
     identities[0] ||
     { ...DEFAULT_IDENTITY, name: organization?.name || DEFAULT_IDENTITY.name };
 
-  const persist = (action: Promise<void>, message: string) => {
-    action.catch((err) => {
-      console.error(message, err);
-      setError(`${message} Revisá tu conexión e intentá nuevamente.`);
-    });
-  };
+  /** Resolves to false when it could not be saved. */
+  const persist = (action: Promise<void>, message: string): Promise<boolean> =>
+    action.then(
+      () => true,
+      (err) => {
+        console.error(message, err);
+        setError(`${message} Revisá tu conexión e intentá nuevamente.`);
+        return false;
+      }
+    );
 
   // On desktop the result is below the form, out of sight on most screens.
   const desktopResultRef = useRef<HTMLDivElement>(null);
@@ -347,9 +351,8 @@ function MainAppContent() {
     );
   };
 
-  const handleUpdateIdentity = (updated: OrganizationIdentity) => {
+  const handleUpdateIdentity = (updated: OrganizationIdentity) =>
     persist(workspace.saveIdentity(updated), 'No se pudo guardar la identidad.');
-  };
 
   const handleDeleteIdentity = (id: string) => {
     if (identities.length <= 1) return;
@@ -504,7 +507,7 @@ function MainAppContent() {
             />
 
             {!(currentArticle && currentPosts) && (
-              <RecentPublications publications={history} onOpen={handleSelectHistoryItem} onOpenAll={() => setIsHistoryOpen(true)} />
+              <RecentPublications publications={history} onOpen={handleSelectHistoryItem} onOpenAll={() => setIsHistoryOpen(true)} onSetPublished={handleSetPublished} />
             )}
 
             {/* Results Display Area */}
@@ -537,6 +540,8 @@ function MainAppContent() {
                     branding={branding}
                     activeIdentity={activeIdentity}
                     captions={shownCaptions}
+                    isPublished={currentStatus === 'published'}
+                    onSetPublished={(published) => currentHistoryItem && handleSetPublished(currentHistoryItem.id, published)}
                   />
 
                   <div className="result-texts space-y-6">
@@ -593,6 +598,7 @@ function MainAppContent() {
         onSelectResult={handleSelectHistoryItem}
         onClearHistory={handleClearHistory}
         onDeleteResult={handleDeleteHistoryItem}
+        onSetPublished={handleSetPublished}
       />
 
       <IntegrationsModal

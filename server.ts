@@ -2,6 +2,7 @@ import express from 'express';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import { ignoreClosedLogOutput } from './server/log-output';
 import { MIN_BODY_LENGTH, parseArticle } from './server/article-parser';
 import { groundingSources, isGroundedOn } from './server/grounding';
 import { Type } from '@google/genai';
@@ -106,6 +107,7 @@ const getCurrentDir = (): string => {
 const currentDir = getCurrentDir();
 
 // Process level safety handlers
+ignoreClosedLogOutput();
 process.on('unhandledRejection', (reason, promise) => {
   console.error('Unhandled Rejection at:', promise, 'reason:', reason);
 });

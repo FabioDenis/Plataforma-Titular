@@ -3,6 +3,7 @@ import { ArrowRight, Newspaper } from 'lucide-react';
 import { GeneratedNewsResult } from '../types';
 import { publicationStatus, relativeTime } from '../utils/publications';
 import { StatusChip } from './mobile/StatusChip';
+import { PublishedToggle } from './PublishedToggle';
 
 const SHOWN = 6;
 
@@ -10,10 +11,16 @@ interface RecentPublicationsProps {
   publications: GeneratedNewsResult[];
   onOpen: (item: GeneratedNewsResult) => void;
   onOpenAll: () => void;
+  onSetPublished: (id: string, published: boolean) => void;
 }
 
 /** Desktop home: the latest publications, one click away from the editor. */
-export const RecentPublications: React.FC<RecentPublicationsProps> = ({ publications, onOpen, onOpenAll }) => {
+export const RecentPublications: React.FC<RecentPublicationsProps> = ({
+  publications,
+  onOpen,
+  onOpenAll,
+  onSetPublished,
+}) => {
   if (publications.length === 0) return null;
 
   return (
@@ -34,11 +41,14 @@ export const RecentPublications: React.FC<RecentPublicationsProps> = ({ publicat
       </div>
       <ul className="mt-4 grid grid-cols-2 gap-4 xl:grid-cols-3">
         {publications.slice(0, SHOWN).map((item) => (
-          <li key={item.id}>
+          <li
+            key={item.id}
+            className="flex flex-col rounded-2xl border border-brand-navy/10 bg-white shadow-card transition-colors hover:border-brand-primary"
+          >
             <button
               type="button"
               onClick={() => onOpen(item)}
-              className="flex h-full w-full cursor-pointer gap-4 rounded-2xl border border-brand-navy/10 bg-white p-4 text-left shadow-card transition-colors hover:border-brand-primary"
+              className="flex w-full flex-1 cursor-pointer gap-4 rounded-2xl p-4 pb-3 text-left"
             >
               <span className="relative flex h-24 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-brand-primary-soft">
                 <Newspaper className="h-6 w-6 text-brand-primary-deep" aria-hidden="true" />
@@ -58,12 +68,19 @@ export const RecentPublications: React.FC<RecentPublicationsProps> = ({ publicat
                 <span className="line-clamp-3 text-base font-bold leading-snug text-brand-ink">
                   {item.posts?.feed?.headline || item.article?.title || 'Sin título'}
                 </span>
-                <span className="mb-2 mt-1 block truncate text-sm text-brand-navy/80">
+                <span className="mt-1 block truncate text-sm text-brand-navy/80">
                   {[item.article?.publisher, relativeTime(item.createdAt)].filter(Boolean).join(' · ')}
                 </span>
-                <StatusChip status={publicationStatus(item)} />
               </span>
             </button>
+            <div className="flex items-center justify-between gap-2 px-4 pb-4">
+              <StatusChip status={publicationStatus(item)} />
+              <PublishedToggle
+                isPublished={publicationStatus(item) === 'published'}
+                onChange={(published) => onSetPublished(item.id, published)}
+                title={item.posts?.feed?.headline || item.article?.title}
+              />
+            </div>
           </li>
         ))}
       </ul>

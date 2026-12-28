@@ -1,7 +1,7 @@
 import { toSvg } from 'html-to-image';
 import { blankImages, Box, placeImage } from './cardLayers';
 import { buildFontEmbedCss } from './fontEmbed';
-import { withExactFontSize } from './exportStyles';
+import { exportedStyleProperties } from './exportStyles';
 import { getClientAuth } from '../lib/firebase';
 
 /**
@@ -95,6 +95,8 @@ interface CardImage {
   image: HTMLImageElement;
   /** Position in the card's own pixels, before the scale it is shown with. */
   place: Box;
+  /** The image box: with object-fit cover the image is larger and the browser crops it here. */
+  box: Box;
   opacity: number;
   isPhoto: boolean;
 }
@@ -121,6 +123,7 @@ async function readCardImages(card: HTMLElement): Promise<CardImage[]> {
       const image = await loadImage(await toSafeDataUrl(img.currentSrc || img.src));
       return {
         image,
+        box,
         place: placeImage(getComputedStyle(img).objectFit, box, { width: image.naturalWidth, height: image.naturalHeight }),
         opacity,
         isPhoto: img.hasAttribute('data-card-photo'),
@@ -148,7 +151,7 @@ export async function exportCardToExactPng({ cardElement, targetWidth, targetHei
     blankImages(
       await toSvg(cardElement, {
         fontEmbedCSS,
-        includeStyleProperties: withExactFontSize(Array.from(getComputedStyle(cardElement))),
+        includeStyleProperties: exportedStyleProperties(Array.from(getComputedStyle(cardElement))),
         // The photo goes under the snapshot, so the card background is painted on the canvas instead.
         style: { backgroundColor: 'transparent' },
         filter: (node) => !(node instanceof Element && node.hasAttribute('data-card-photo')),
@@ -170,10 +173,16 @@ export async function exportCardToExactPng({ cardElement, targetWidth, targetHei
   const scaleX = targetWidth / cardElement.offsetWidth;
   const scaleY = targetHeight / cardElement.offsetHeight;
   const drawImages = (layer: CardImage[]) =>
-    layer.forEach(({ image, place, opacity }) => {
+    layer.forEach(({ image, place, box, opacity, isPhoto }) => {
+      ctx.save();
+      if (!isPhoto) {
+        ctx.beginPath();
+        ctx.rect(box.x * scaleX, box.y * scaleY, box.width * scaleX, box.height * scaleY);
+        ctx.clip();
+      }
       ctx.globalAlpha = opacity;
       ctx.drawImage(image, place.x * scaleX, place.y * scaleY, place.width * scaleX, place.height * scaleY);
-      ctx.globalAlpha = 1;
+      ctx.restore();
     });
 
   // The first drawing makes Safari load the embedded fonts; the second one is the good one.
