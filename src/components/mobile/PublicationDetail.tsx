@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { PhotoStore } from '../../hooks/useCardPhoto';
+import type { CardEdits } from '../../utils/cardEdits';
 import { ArrowLeft } from 'lucide-react';
 import { useScrollLock } from '../../hooks/useMobileShell';
 import { NewsArticleData, OrganizationIdentity, OutletBranding, SocialPostsOutput } from '../../types';
@@ -34,6 +35,9 @@ interface PublicationDetailProps {
   publicationId?: string;
   hasStoredPhoto: boolean;
   photoStore: PhotoStore;
+  title: string;
+  cardEdits: CardEdits;
+  onSaveCardEdits: (publicationId: string, changes: CardEdits | null) => Promise<void>;
   onRequestLongCaptions: () => Promise<LongCaptionsResult>;
 }
 
@@ -50,6 +54,9 @@ export const PublicationDetail: React.FC<PublicationDetailProps> = ({
   publicationId,
   hasStoredPhoto,
   photoStore,
+  title,
+  cardEdits,
+  onSaveCardEdits,
   onRequestLongCaptions,
 }) => {
   const [tab, setTab] = useState<DetailTab>('card');
@@ -73,7 +80,7 @@ export const PublicationDetail: React.FC<PublicationDetailProps> = ({
         >
           <ArrowLeft className="h-6 w-6" />
         </button>
-        <h1 className="min-w-0 flex-1 truncate text-base text-brand-ink">{posts.feed?.headline || article.title}</h1>
+        <h1 className="min-w-0 flex-1 truncate text-base text-brand-ink">{title}</h1>
         <StatusChip status={status} />
       </header>
 
@@ -109,6 +116,8 @@ export const PublicationDetail: React.FC<PublicationDetailProps> = ({
         publicationId={publicationId}
         hasStoredPhoto={hasStoredPhoto}
         photoStore={photoStore}
+        cardEdits={cardEdits}
+        onSaveCardEdits={onSaveCardEdits}
       />
       <div hidden={tab !== 'texts'} className={paneClass}>
         <CaptionsTabs

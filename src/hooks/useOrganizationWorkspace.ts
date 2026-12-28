@@ -20,6 +20,7 @@ import { useOrganization } from '../context/OrganizationContext';
 import { DEFAULT_IDENTITY } from '../data/sampleIdentities';
 import { GeneratedNewsResult, OrganizationIdentity, OutletBranding, SocialPostsOutput } from '../types';
 import type { PhotoStore } from './useCardPhoto';
+import { CardEdits, cardEditsUpdate } from '../utils/cardEdits';
 import { readStoredPhoto } from '../utils/storedPhoto';
 import { buildLongCaptionsUpdate, LongCaptionsResult } from '../utils/captionLengths';
 
@@ -71,6 +72,7 @@ export interface OrganizationWorkspace {
   setPublished: (historyId: string, published: boolean) => Promise<void>;
   saveThumbnail: (historyId: string, thumbnail: string) => Promise<void>;
   photoStore: PhotoStore;
+  saveCardEdits: (historyId: string, changes: CardEdits | null) => Promise<void>;
   deleteHistoryItem: (id: string) => Promise<void>;
   clearHistory: () => Promise<void>;
 }
@@ -246,6 +248,14 @@ export function useOrganizationWorkspace(): OrganizationWorkspace {
     [requireOrgId]
   );
 
+  const saveCardEdits = useCallback(
+    async (historyId: string, changes: CardEdits | null) => {
+      const id = requireOrgId();
+      await updateDoc(doc(getClientDb(), 'organizations', id, 'history', historyId), changes ? cardEditsUpdate(changes) : { cardEdits: deleteField() });
+    },
+    [requireOrgId]
+  );
+
   const photoStore = useMemo<PhotoStore>(
     () => ({
       load: async (historyId) => {
@@ -322,6 +332,7 @@ export function useOrganizationWorkspace(): OrganizationWorkspace {
     setPublished,
     saveThumbnail,
     photoStore,
+    saveCardEdits,
     deleteHistoryItem,
     clearHistory,
   };

@@ -30,9 +30,12 @@ import {
 import { brandStripFor } from '../utils/brandStrip';
 import { HermesCardCanvas } from './HermesCardCanvas';
 import { EDITOR_TABS, HermesUnifiedEditorControls } from './HermesUnifiedEditorControls';
+import { useCardEdits } from '../hooks/useCardEdits';
 import { PhotoStore, useCardPhoto } from '../hooks/useCardPhoto';
+import { CardEdits } from '../utils/cardEdits';
 import { DEFAULT_FRAMING } from '../utils/storedPhoto';
 import { PlaceholderPhotoDialog } from './PlaceholderPhotoDialog';
+import { ResetCardDialog } from './ResetCardDialog';
 import { ScaledCard } from './mobile/ScaledCard';
 import { PreparedImage, ShareSheet } from './mobile/ShareSheet';
 import { StatusChip } from './mobile/StatusChip';
@@ -64,6 +67,9 @@ interface VisualCardPreviewProps {
   publicationId?: string;
   hasStoredPhoto?: boolean;
   photoStore?: PhotoStore;
+  /** Changes already stored with the publication. */
+  cardEdits?: CardEdits;
+  onSaveCardEdits?: (publicationId: string, changes: CardEdits | null) => Promise<void>;
 }
 
 /** Tools in the order they are used on a phone; the rest of the labels come from the editor tabs. */
@@ -88,41 +94,54 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
   publicationId,
   hasStoredPhoto = false,
   photoStore,
+  cardEdits = {},
+  onSaveCardEdits,
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
 
-  // 1. ACTIVE TEMPLATE & CUSTOMIZATION STATE
-  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('hermes-editorial');
-  const [customization, setCustomization] = useState<HermesTemplateCustomization>(
-    HERMES_OFFICIAL_TEMPLATES[0].defaultCustomization
+  // 1. CARD: the edits stored with the publication, over the generated texts and the template of the outlet
+  const { edits, change: changeCard, reset: resetCard } = useCardEdits({
+    article,
+    publicationId,
+    stored: cardEdits,
+    save: onSaveCardEdits,
+    onError: (message) => setFallbackNotice(message),
+  });
+  const [isConfirmingReset, setIsConfirmingReset] = useState(false);
+  const resetCardButton = Object.keys(edits).length > 0 && (
+    <button
+      type="button"
+      onClick={() => setIsConfirmingReset(true)}
+      className="min-h-11 cursor-pointer text-sm font-semibold text-brand-navy underline underline-offset-4"
+    >
+      Volver a la placa original
+    </button>
   );
+  const outletCustomization = useMemo<HermesTemplateCustomization>(() => {
+    if (activeIdentity?.activeOfficialTemplateId && activeIdentity.activeOfficialTemplateCustomization) {
+      return activeIdentity.activeOfficialTemplateCustomization;
+    }
+    const { defaultCustomization } = HERMES_OFFICIAL_TEMPLATES[0];
+    return {
+      ...defaultCustomization,
+      primaryColor: activeIdentity?.visual?.primaryColor || branding.primaryColor || defaultCustomization.primaryColor,
+      secondaryColor: activeIdentity?.visual?.secondaryColor || defaultCustomization.secondaryColor,
+    };
+  }, [activeIdentity, branding.primaryColor]);
+  const customization = edits.customization ?? outletCustomization;
+  const selectedTemplateId = edits.templateId ?? activeIdentity?.activeOfficialTemplateId ?? 'hermes-editorial';
 
-  // 2. ACTIVE FORMAT STATE (Instagram Feed 4:5 by default, Story 9:16, FB Feed 4:5, Square 1:1)
-  const [selectedFormat, setSelectedFormat] = useState<HermesCardFormat>('instagram-feed');
-  const currentFormatConfig = useMemo(() => {
-    return HERMES_CARD_FORMATS.find((f) => f.id === selectedFormat) || HERMES_CARD_FORMATS[0];
-  }, [selectedFormat]);
+  // 2. FORMAT (Instagram Feed 4:5 by default, Story 9:16, FB Feed 4:5, Square 1:1)
+  const selectedFormat: HermesCardFormat = edits.format ?? 'instagram-feed';
+  const currentFormatConfig = HERMES_CARD_FORMATS.find((f) => f.id === selectedFormat) || HERMES_CARD_FORMATS[0];
 
   // Active Control Tab in Sidebar
   const [activeControlTab, setActiveControlTab] = useState<string>('content');
 
   // 3. EDITABLE TEXTS
-  const [customHeadline, setCustomHeadline] = useState<string>(
-    posts.feed?.headline || article.title || 'Titular de la Noticia'
-  );
-  const [customSubtitle, setCustomSubtitle] = useState<string>(
-    posts.feed?.subtitle || article.subtitle || ''
-  );
-  const [customCategory, setCustomCategory] = useState<string>(
-    posts.feed?.category || article.category || 'ACTUALIDAD'
-  );
-
-  // Sync state when article or posts prop updates from new generation
-  useEffect(() => {
-    setCustomHeadline(posts.feed?.headline || article.title || 'Titular de la Noticia');
-    setCustomSubtitle(posts.feed?.subtitle || article.subtitle || '');
-    setCustomCategory(posts.feed?.category || article.category || 'ACTUALIDAD');
-  }, [posts, article]);
+  const customHeadline = edits.headline ?? (posts.feed?.headline || article.title || 'Titular de la Noticia');
+  const customSubtitle = edits.subtitle ?? (posts.feed?.subtitle || article.subtitle || '');
+  const customCategory = edits.category ?? (posts.feed?.category || article.category || 'ACTUALIDAD');
 
   // 4. IMAGE & LOGO STATE
   const cardPhoto = useCardPhoto({
@@ -153,53 +172,19 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
     }
   };
 
-  // 5. LOAD ACTIVE TEMPLATE FROM IDENTITY / STORAGE ON INITIALIZATION
-  useEffect(() => {
-    try {
-      // 1. Active template saved on the newsroom identity
-      if (activeIdentity?.activeOfficialTemplateId) {
-        setSelectedTemplateId(activeIdentity.activeOfficialTemplateId);
-        if (activeIdentity.activeOfficialTemplateCustomization) {
-          setCustomization(activeIdentity.activeOfficialTemplateCustomization);
-          return;
-        }
-      }
-
-      // 2. Fallback to default editorial template with brand colors
-      const defaultTmpl = HERMES_OFFICIAL_TEMPLATES[0];
-      setCustomization({
-        ...defaultTmpl.defaultCustomization,
-        primaryColor: activeIdentity?.visual?.primaryColor || branding.primaryColor || defaultTmpl.defaultCustomization.primaryColor,
-        secondaryColor: activeIdentity?.visual?.secondaryColor || defaultTmpl.defaultCustomization.secondaryColor,
-      });
-    } catch (err) {
-      console.error('Error initializing template configuration in VisualCardPreview:', err);
-    }
-  }, [activeIdentity, branding.primaryColor]);
-
   // Handle template selection in generator
   const handleSelectTemplate = (template: HermesOfficialTemplate) => {
-    setSelectedTemplateId(template.id);
-
-    // Check if we have specific saved customization for this template
-    const savedSpecific = activeIdentity?.templateCustomizations?.[template.id];
-    if (savedSpecific) {
-      setCustomization(savedSpecific);
-      return;
-    }
-
-    // Otherwise apply template defaults with media colors
-    setCustomization({
+    // The one saved for this template in the identity or, without it, its defaults with the outlet colors
+    const customization = activeIdentity?.templateCustomizations?.[template.id] ?? {
       ...template.defaultCustomization,
       primaryColor: activeIdentity?.visual?.primaryColor || branding.primaryColor || template.defaultCustomization.primaryColor,
       secondaryColor: activeIdentity?.visual?.secondaryColor || template.defaultCustomization.secondaryColor,
-    });
+    };
+    changeCard({ templateId: template.id, customization });
   };
 
-  // Switch of the brand strip on the open card: unset, the identity decides; another article starts over.
-  const [showStrip, setShowStrip] = useState<boolean | undefined>(undefined);
-  useEffect(() => setShowStrip(undefined), [article, activeIdentity?.id]);
-  const strip = brandStripFor(activeIdentity, showStrip);
+  // The switch of the brand strip on this card; unset, the identity decides
+  const strip = brandStripFor(activeIdentity, edits.showStrip);
 
   // 6. DOWNLOAD / EXPORT PNG LOGIC AT EXACT SELECTED RESOLUTION
   const [isDownloading, setIsDownloading] = useState(false);
@@ -402,6 +387,16 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
     if (usesPlaceholderPhoto && !acceptsPlaceholder) setActionWaitingForPhoto(() => action);
     else action();
   };
+  const resetCardDialog = (
+    <ResetCardDialog
+      isOpen={isConfirmingReset}
+      onClose={() => setIsConfirmingReset(false)}
+      onConfirm={() => {
+        setIsConfirmingReset(false);
+        resetCard();
+      }}
+    />
+  );
   const placeholderPhotoDialog = (
     <PlaceholderPhotoDialog
       isOpen={actionWaitingForPhoto !== null}
@@ -491,17 +486,17 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
     <HermesUnifiedEditorControls
       onlyActivePanel={onlyActivePanel}
       customization={customization}
-      onChangeCustomization={setCustomization}
+      onChangeCustomization={(next) => changeCard({ templateId: selectedTemplateId, customization: next })}
       selectedTemplateId={selectedTemplateId}
       onSelectTemplate={handleSelectTemplate}
       selectedFormat={selectedFormat}
-      onChangeFormat={setSelectedFormat}
+      onChangeFormat={(format) => changeCard({ format })}
       headline={customHeadline}
-      onChangeHeadline={setCustomHeadline}
+      onChangeHeadline={(headline) => changeCard({ headline })}
       subtitle={customSubtitle}
-      onChangeSubtitle={setCustomSubtitle}
+      onChangeSubtitle={(subtitle) => changeCard({ subtitle })}
       category={customCategory}
-      onChangeCategory={setCustomCategory}
+      onChangeCategory={(category) => changeCard({ category })}
       imageZoom={imageZoom}
       onChangeImageZoom={(zoom) => cardPhoto.changeFraming({ zoom })}
       imageOffsetX={imageOffsetX}
@@ -515,7 +510,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
       onChangeControlTab={setActiveControlTab}
       isIdentityMode={false}
       socialSource={activeIdentity}
-      stripSwitch={{ hasStrip: Boolean(activeIdentity?.brandStrip), checked: strip !== null, onChange: setShowStrip }}
+      stripSwitch={{ hasStrip: Boolean(activeIdentity?.brandStrip), checked: strip !== null, onChange: (showStrip) => changeCard({ showStrip }) }}
     />
   );
 
@@ -607,6 +602,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
               </div>
               <div className="touch-targets safe-bottom min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1">
                 {renderControls(openTool, true)}
+                {(openTool === 'content' || openTool === 'templates') && resetCardButton}
               </div>
             </div>
           )}
@@ -642,6 +638,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
         )}
 
         {placeholderPhotoDialog}
+        {resetCardDialog}
         <ShareSheet
           isOpen={isShareOpen && isScreenOpen}
           onClose={() => setIsShareOpen(false)}
@@ -663,6 +660,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
   return (
     <div className="mx-auto w-full max-w-6xl rounded-xl border border-brand-navy/15 bg-white p-4 sm:p-6 shadow-card space-y-6 text-brand-ink">
       {placeholderPhotoDialog}
+      {resetCardDialog}
       {/* 1. TOP TOOLBAR & EXPORT BUTTON */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-brand-navy/15 pb-4">
         <div>
@@ -853,7 +851,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
                     <button
                       key={fmt.id}
                       type="button"
-                      onClick={() => setSelectedFormat(fmt.id)}
+                      onClick={() => changeCard({ format: fmt.id })}
                       className={`px-2.5 py-1.5 text-[11px] font-bold rounded-md transition-all flex flex-col items-center justify-center cursor-pointer ${
                         isSelected
                           ? 'bg-brand-primary text-brand-ink shadow-none ring-1 ring-brand-primary/60'
@@ -890,6 +888,8 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
                 {cardCanvas}
               </div>
             </div>
+
+            {resetCardButton}
 
             {/* QUICK IMAGE UPLOAD PROMPT IF NO CUSTOM IMAGE */}
             <div className="pt-2 flex items-center justify-between">

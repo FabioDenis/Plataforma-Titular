@@ -1,4 +1,5 @@
 import type { BrandStripFields } from './utils/brandStrip';
+import type { CardEdits } from './utils/cardEdits';
 
 export const DEFAULT_TRIAL_PUBLICATION_LIMIT = 3;
 
@@ -238,6 +239,8 @@ export interface GeneratedNewsResult {
   thumbnail?: string;
   /** The uploaded photo is in organizations/{orgId}/historyPhotos, under the same id. */
   hasPhoto?: boolean;
+  /** Changes made by hand on the card. See src/utils/cardEdits.ts. */
+  cardEdits?: CardEdits;
   article: NewsArticleData;
   posts: SocialPostsOutput;
   branding: OutletBranding;

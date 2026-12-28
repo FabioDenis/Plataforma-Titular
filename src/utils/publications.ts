@@ -14,6 +14,12 @@ const searchable = (text: unknown): string =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 
+/** The headline of its card: as corrected by hand or, if nobody did, as generated. */
+export function publicationTitle({ cardEdits, posts, article }: Pick<GeneratedNewsResult, 'cardEdits' | 'posts' | 'article'>): string {
+  const corrected = typeof cardEdits?.headline === 'string' ? cardEdits.headline.replace(/\[\[|\]\]/g, '').trim() : '';
+  return corrected || posts?.feed?.headline || article?.title || 'Sin título';
+}
+
 export function filterPublications(
   items: GeneratedNewsResult[],
   filter: PublicationFilter,
@@ -23,7 +29,7 @@ export function filterPublications(
   return items.filter((item) => {
     if (filter !== 'all' && publicationStatus(item) !== filter) return false;
     if (!needle) return true;
-    return [item.posts?.feed?.headline, item.article?.title, item.article?.publisher].some((text) =>
+    return [publicationTitle(item), item.posts?.feed?.headline, item.article?.title, item.article?.publisher].some((text) =>
       searchable(text).includes(needle)
     );
   });
