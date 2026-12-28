@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import type { PhotoStore } from '../../hooks/useCardPhoto';
 import { ArrowLeft } from 'lucide-react';
 import { useScrollLock } from '../../hooks/useMobileShell';
 import { NewsArticleData, OrganizationIdentity, OutletBranding, SocialPostsOutput } from '../../types';
@@ -29,6 +30,10 @@ interface PublicationDetailProps {
   activeIdentity: OrganizationIdentity;
   status: PublicationStatus;
   onSetPublished: (published: boolean) => void;
+  onExported: (cardPng: string, hasOwnPhoto: boolean) => void;
+  publicationId?: string;
+  hasStoredPhoto: boolean;
+  photoStore: PhotoStore;
   onRequestLongCaptions: () => Promise<LongCaptionsResult>;
 }
 
@@ -41,6 +46,10 @@ export const PublicationDetail: React.FC<PublicationDetailProps> = ({
   activeIdentity,
   status,
   onSetPublished,
+  onExported,
+  publicationId,
+  hasStoredPhoto,
+  photoStore,
   onRequestLongCaptions,
 }) => {
   const [tab, setTab] = useState<DetailTab>('card');
@@ -96,6 +105,10 @@ export const PublicationDetail: React.FC<PublicationDetailProps> = ({
         captions={captions}
         isPublished={status === 'published'}
         onSetPublished={onSetPublished}
+        onExported={onExported}
+        publicationId={publicationId}
+        hasStoredPhoto={hasStoredPhoto}
+        photoStore={photoStore}
       />
       <div hidden={tab !== 'texts'} className={paneClass}>
         <CaptionsTabs

@@ -68,3 +68,10 @@ interface Size {
 export function fitCardScale(box: Size, card: Size, maxScale = 1): number {
   return Math.max(0, Math.min(maxScale, box.width / card.width, box.height / card.height));
 }
+
+/**
+ * The uploaded photo is not stored, so a card opened again has the sample one: exporting it must not replace the
+ * thumbnail with the real photo.
+ */
+export const shouldStoreThumbnail = ({ hasOwnPhoto, current }: { hasOwnPhoto: boolean; current?: string }): boolean =>
+  hasOwnPhoto || !current;

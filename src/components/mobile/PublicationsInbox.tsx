@@ -3,6 +3,7 @@ import { Loader2, MoreVertical, Newspaper, Plus, Search, Send, Trash2, Undo2, Wi
 import titularStudioLogo from '../../assets/titular-studio-logo.png';
 import { GeneratedNewsResult } from '../../types';
 import { filterPublications, PublicationFilter, publicationStatus, relativeTime } from '../../utils/publications';
+import { PublicationThumbnail } from '../PublicationThumbnail';
 import { BottomSheet } from './BottomSheet';
 import { StatusChip } from './StatusChip';
 
@@ -16,6 +17,7 @@ const headlineOf = (item: GeneratedNewsResult) => item.posts?.feed?.headline || 
 
 interface PublicationsInboxProps {
   organizationName: string;
+  brandColor: string;
   isReady: boolean;
   isOnline: boolean;
   publications: GeneratedNewsResult[];
@@ -30,6 +32,7 @@ interface PublicationsInboxProps {
 
 export const PublicationsInbox: React.FC<PublicationsInboxProps> = ({
   organizationName,
+  brandColor,
   isReady,
   isOnline,
   publications,
@@ -163,20 +166,7 @@ export const PublicationsInbox: React.FC<PublicationsInboxProps> = ({
                 onClick={() => onOpen(item)}
                 className="flex min-w-0 flex-1 cursor-pointer gap-3 rounded-2xl p-3 text-left"
               >
-                <span className="relative flex h-20 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-brand-navy/10">
-                  <Newspaper className="h-6 w-6 text-brand-navy/50" aria-hidden="true" />
-                  {item.article?.mainImage && (
-                    <img
-                      src={item.article.mainImage}
-                      alt=""
-                      loading="lazy"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
-                      className="absolute inset-0 h-full w-full object-cover"
-                    />
-                  )}
-                </span>
+                <PublicationThumbnail item={item} color={brandColor} className="h-20 w-16" />
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-3 text-base font-bold leading-snug text-brand-ink">{headlineOf(item)}</span>
                   <span className="mt-1 mb-1.5 block truncate text-sm text-brand-navy/80">

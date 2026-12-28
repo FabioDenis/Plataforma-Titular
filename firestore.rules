@@ -77,6 +77,11 @@ service cloud.firestore {
         allow read, write: if canAccessOrgId(orgId) || isAdmin();
       }
 
+      // Photo uploaded for a history entry (same id), apart so that listing the history stays light.
+      match /historyPhotos/{newsId} {
+        allow read, write: if canAccessOrgId(orgId) || isAdmin();
+      }
+
       match /privateMetaTokens/{tokenDoc} {
         allow read, write: if false;
       }

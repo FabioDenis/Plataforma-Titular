@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   collection,
   deleteDoc,
   deleteField,
   doc,
+  getDoc,
   getDocs,
   limit,
   onSnapshot,
@@ -18,11 +19,13 @@ import { getClientDb } from '../lib/firebase';
 import { useOrganization } from '../context/OrganizationContext';
 import { DEFAULT_IDENTITY } from '../data/sampleIdentities';
 import { GeneratedNewsResult, OrganizationIdentity, OutletBranding, SocialPostsOutput } from '../types';
+import type { PhotoStore } from './useCardPhoto';
+import { readStoredPhoto } from '../utils/storedPhoto';
 import { buildLongCaptionsUpdate, LongCaptionsResult } from '../utils/captionLengths';
 
 const HISTORY_LIMIT = 50;
-// Firestore allows at most 500 writes per batch.
-const DELETE_BATCH_SIZE = 400;
+// Firestore allows at most 500 writes per batch, and each entry takes two: itself and its photo.
+const DELETE_BATCH_SIZE = 200;
 
 export const DEFAULT_BRANDING: OutletBranding = {
   name: 'Tu Medio Digital',
@@ -66,6 +69,8 @@ export interface OrganizationWorkspace {
   addHistoryItem: (item: GeneratedNewsResult, replaceSameUrl?: boolean) => Promise<void>;
   saveLongCaptions: (historyId: string, posts: SocialPostsOutput, longs: LongCaptionsResult) => Promise<void>;
   setPublished: (historyId: string, published: boolean) => Promise<void>;
+  saveThumbnail: (historyId: string, thumbnail: string) => Promise<void>;
+  photoStore: PhotoStore;
   deleteHistoryItem: (id: string) => Promise<void>;
   clearHistory: () => Promise<void>;
 }
@@ -195,7 +200,10 @@ export function useOrganizationWorkspace(): OrganizationWorkspace {
       if (replaceSameUrl && item.article.url) {
         history
           .filter((h) => h.article?.url === item.article.url && h.id !== item.id)
-          .forEach((h) => batch.delete(doc(db, 'organizations', id, 'history', h.id)));
+          .forEach((h) => {
+            batch.delete(doc(db, 'organizations', id, 'history', h.id));
+            batch.delete(doc(db, 'organizations', id, 'historyPhotos', h.id));
+          });
       }
       batch.set(doc(db, 'organizations', id, 'history', item.id), toFirestore(item));
       await batch.commit();
@@ -230,10 +238,46 @@ export function useOrganizationWorkspace(): OrganizationWorkspace {
     [requireOrgId]
   );
 
+  const saveThumbnail = useCallback(
+    async (historyId: string, thumbnail: string) => {
+      const id = requireOrgId();
+      await updateDoc(doc(getClientDb(), 'organizations', id, 'history', historyId), { thumbnail });
+    },
+    [requireOrgId]
+  );
+
+  const photoStore = useMemo<PhotoStore>(
+    () => ({
+      load: async (historyId) => {
+        const snap = await getDoc(doc(getClientDb(), 'organizations', requireOrgId(), 'historyPhotos', historyId));
+        return readStoredPhoto(snap.data());
+      },
+      // The mark and the photo change together; if the entry was deleted meanwhile, no loose photo is left.
+      save: async (historyId, photo) => {
+        const id = requireOrgId();
+        const db = getClientDb();
+        const batch = writeBatch(db);
+        const photoRef = doc(db, 'organizations', id, 'historyPhotos', historyId);
+        batch.update(doc(db, 'organizations', id, 'history', historyId), { hasPhoto: photo ? true : deleteField() });
+        if (photo) batch.set(photoRef, { ...photo });
+        else batch.delete(photoRef);
+        await batch.commit();
+      },
+      saveFraming: async (historyId, { zoom, offsetX, offsetY }) => {
+        await updateDoc(doc(getClientDb(), 'organizations', requireOrgId(), 'historyPhotos', historyId), { zoom, offsetX, offsetY });
+      },
+    }),
+    [requireOrgId]
+  );
+
   const deleteHistoryItem = useCallback(
     async (historyId: string) => {
       const id = requireOrgId();
-      await deleteDoc(doc(getClientDb(), 'organizations', id, 'history', historyId));
+      const db = getClientDb();
+      const batch = writeBatch(db);
+      batch.delete(doc(db, 'organizations', id, 'history', historyId));
+      batch.delete(doc(db, 'organizations', id, 'historyPhotos', historyId));
+      await batch.commit();
     },
     [requireOrgId]
   );
@@ -245,7 +289,10 @@ export function useOrganizationWorkspace(): OrganizationWorkspace {
     const all = await getDocs(collection(db, 'organizations', id, 'history'));
     for (let i = 0; i < all.docs.length; i += DELETE_BATCH_SIZE) {
       const batch = writeBatch(db);
-      all.docs.slice(i, i + DELETE_BATCH_SIZE).forEach((d) => batch.delete(d.ref));
+      all.docs.slice(i, i + DELETE_BATCH_SIZE).forEach((d) => {
+        batch.delete(d.ref);
+        batch.delete(doc(db, 'organizations', id, 'historyPhotos', d.id));
+      });
       await batch.commit();
     }
   }, [requireOrgId]);
@@ -273,6 +320,8 @@ export function useOrganizationWorkspace(): OrganizationWorkspace {
     addHistoryItem,
     saveLongCaptions,
     setPublished,
+    saveThumbnail,
+    photoStore,
     deleteHistoryItem,
     clearHistory,
   };

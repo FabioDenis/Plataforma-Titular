@@ -234,6 +234,10 @@ export interface GeneratedNewsResult {
   createdAt: string;
   /** When the user marked it as published. Publishing is manual, so the app never sets it on its own. */
   publishedAt?: string;
+  /** Small JPEG (data URL) of the card as it was last exported. */
+  thumbnail?: string;
+  /** The uploaded photo is in organizations/{orgId}/historyPhotos, under the same id. */
+  hasPhoto?: boolean;
   article: NewsArticleData;
   posts: SocialPostsOutput;
   branding: OutletBranding;
