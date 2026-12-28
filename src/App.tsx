@@ -38,7 +38,8 @@ import { DEFAULT_IDENTITY } from './data/sampleIdentities';
 import { useOrganizationWorkspace } from './hooks/useOrganizationWorkspace';
 import { useBackToClose, useIsMobile, useVisibleViewport } from './hooks/useMobileShell';
 import { CaptionPlatform } from './utils/captionLengths';
-import { publicationStatus, shouldStoreThumbnail } from './utils/publications';
+import { publicationStatus, publicationTitle, shouldStoreThumbnail } from './utils/publications';
+import { readCardEdits } from './utils/cardEdits';
 import { createCardThumbnail } from './utils/cardThumbnail';
 import { Newspaper, CheckCircle2, Building2 } from 'lucide-react';
 
@@ -391,6 +392,7 @@ function MainAppContent() {
   // The history entry carries the live published mark; the open one is a copy from when it was loaded.
   const currentHistoryEntry = history.find((item) => item.id === currentHistoryItem?.id);
   const currentStatus = publicationStatus(currentHistoryEntry ?? {});
+  const currentCardEdits = readCardEdits(currentHistoryEntry?.cardEdits);
 
   const identityView = (
     <main className="animate-fade-in">
@@ -472,6 +474,7 @@ function MainAppContent() {
               <PublicationDetail
                 key={currentHistoryItem?.id}
                 isOpen={isResultOpen}
+                title={publicationTitle(currentHistoryEntry ?? { article: currentArticle, posts: currentPosts })}
                 onClose={() => setIsResultOpen(false)}
                 article={currentArticle}
                 posts={currentPosts}
@@ -483,6 +486,8 @@ function MainAppContent() {
                 publicationId={currentHistoryItem?.id}
                 hasStoredPhoto={Boolean(currentHistoryEntry?.hasPhoto)}
                 photoStore={workspace.photoStore}
+                cardEdits={currentCardEdits}
+                onSaveCardEdits={workspace.saveCardEdits}
                 onRequestLongCaptions={handleRequestLongCaptions}
               />
             )}
@@ -564,6 +569,8 @@ function MainAppContent() {
                     publicationId={currentHistoryItem?.id}
                     hasStoredPhoto={Boolean(currentHistoryEntry?.hasPhoto)}
                     photoStore={workspace.photoStore}
+                    cardEdits={currentCardEdits}
+                    onSaveCardEdits={workspace.saveCardEdits}
                   />
 
                   <div className="result-texts space-y-6">

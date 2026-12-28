@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterPublications, fitCardScale, formatArticleDate, publicationStatus, relativeTime, shouldStoreThumbnail } from './publications';
+import { filterPublications, fitCardScale, formatArticleDate, publicationStatus, relativeTime, publicationTitle, shouldStoreThumbnail } from './publications';
 import type { GeneratedNewsResult } from '../types';
 
 const item = (id: string, headline: string, publisher: string, publishedAt?: string): GeneratedNewsResult =>
@@ -82,4 +82,13 @@ test('the thumbnail is the last card with its own photo; the sample photo never 
   assert.equal(shouldStoreThumbnail({ hasOwnPhoto: true, current: 'data:image/jpeg;base64,A' }), true);
   assert.equal(shouldStoreThumbnail({ hasOwnPhoto: false, current: undefined }), true);
   assert.equal(shouldStoreThumbnail({ hasOwnPhoto: false, current: 'data:image/jpeg;base64,A' }), false);
+});
+
+test('the title is the one corrected on the card, without highlight marks, and the search finds it', () => {
+  const generated = item('a', 'Despiste en la ruta', 'El Diario');
+  const corrected = { ...generated, cardEdits: { headline: 'Choque en la [[ruta 14]]' } };
+  assert.equal(publicationTitle(generated), 'Despiste en la ruta');
+  assert.equal(publicationTitle(corrected), 'Choque en la ruta 14');
+  assert.equal(publicationTitle({ ...generated, cardEdits: { headline: ' ' } }), 'Despiste en la ruta');
+  assert.deepEqual(filterPublications([corrected], 'all', 'ruta 14'), [corrected]);
 });

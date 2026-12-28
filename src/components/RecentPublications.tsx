@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { GeneratedNewsResult } from '../types';
-import { publicationStatus, relativeTime } from '../utils/publications';
+import { publicationStatus, publicationTitle, relativeTime } from '../utils/publications';
 import { StatusChip } from './mobile/StatusChip';
 import { PublicationThumbnail } from './PublicationThumbnail';
 import { PublishedToggle } from './PublishedToggle';
@@ -56,7 +56,7 @@ export const RecentPublications: React.FC<RecentPublicationsProps> = ({
               <PublicationThumbnail item={item} color={brandColor} className="h-24 w-20" />
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-3 text-base font-bold leading-snug text-brand-ink">
-                  {item.posts?.feed?.headline || item.article?.title || 'Sin título'}
+                  {publicationTitle(item)}
                 </span>
                 <span className="mt-1 block truncate text-sm text-brand-navy/80">
                   {[item.article?.publisher, relativeTime(item.createdAt)].filter(Boolean).join(' · ')}
@@ -68,7 +68,7 @@ export const RecentPublications: React.FC<RecentPublicationsProps> = ({
               <PublishedToggle
                 isPublished={publicationStatus(item) === 'published'}
                 onChange={(published) => onSetPublished(item.id, published)}
-                title={item.posts?.feed?.headline || item.article?.title}
+                title={publicationTitle(item)}
               />
             </div>
           </li>

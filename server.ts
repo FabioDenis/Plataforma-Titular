@@ -7,6 +7,7 @@ import { MIN_BODY_LENGTH, parseArticle } from './server/article-parser';
 import { groundingSources, isGroundedOn } from './server/grounding';
 import { Type } from '@google/genai';
 import { SAMPLE_NEWS } from './src/data/sampleNews';
+import { restoreLineBreaks } from './src/utils/lineBreaks';
 import { authenticateFirebaseRequest, verifyFirebaseAuth, AuthenticatedRequest } from './server/auth';
 import {
   getPlansCatalog,
@@ -1977,7 +1978,7 @@ ${article.content}
             config: { systemInstruction, responseMimeType: 'application/json', responseSchema, temperature: 0.2 },
           },
           transform: (response) => {
-            const posts = JSON.parse(response.text?.trim() || '');
+            const posts = restoreLineBreaks(JSON.parse(response.text?.trim() || ''));
             return normalizeCaptionLengths({ ...posts, keywords: cleanKeywords(posts?.keywords), hashtags: hashtagsOrKeywords(posts?.hashtags, posts?.keywords, posts?.feed?.category) });
           },
         });
@@ -2009,7 +2010,7 @@ ${article.content}
           user: req.user!, operation: 'generate-caption-long', commercial: CAPTION_LONG_COMMERCIAL,
           idempotencyKey: req.header('Idempotency-Key'),
           requestConfig: buildLongCaptionRequestConfig(article, identity),
-          transform: (response) => normalizeLongCaptions(JSON.parse(response.text?.trim() || '')),
+          transform: (response) => normalizeLongCaptions(restoreLineBreaks(JSON.parse(response.text?.trim() || ''))),
         });
         return res.json({ ...generation.result, generationId: generation.generationId });
       } catch (err: any) {

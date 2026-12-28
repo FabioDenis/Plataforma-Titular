@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Loader2, MoreVertical, Newspaper, Plus, Search, Send, Trash2, Undo2, WifiOff } from 'lucide-react';
 import titularStudioLogo from '../../assets/titular-studio-logo.png';
 import { GeneratedNewsResult } from '../../types';
-import { filterPublications, PublicationFilter, publicationStatus, relativeTime } from '../../utils/publications';
+import { filterPublications, PublicationFilter, publicationStatus, publicationTitle, relativeTime } from '../../utils/publications';
 import { PublicationThumbnail } from '../PublicationThumbnail';
 import { BottomSheet } from './BottomSheet';
 import { StatusChip } from './StatusChip';
@@ -12,8 +12,6 @@ const FILTERS: { id: PublicationFilter; label: string }[] = [
   { id: 'ready', label: 'Listas' },
   { id: 'published', label: 'Publicadas' },
 ];
-
-const headlineOf = (item: GeneratedNewsResult) => item.posts?.feed?.headline || item.article?.title || 'Sin título';
 
 interface PublicationsInboxProps {
   organizationName: string;
@@ -168,7 +166,7 @@ export const PublicationsInbox: React.FC<PublicationsInboxProps> = ({
               >
                 <PublicationThumbnail item={item} color={brandColor} className="h-20 w-16" />
                 <span className="min-w-0 flex-1">
-                  <span className="line-clamp-3 text-base font-bold leading-snug text-brand-ink">{headlineOf(item)}</span>
+                  <span className="line-clamp-3 text-base font-bold leading-snug text-brand-ink">{publicationTitle(item)}</span>
                   <span className="mt-1 mb-1.5 block truncate text-sm text-brand-navy/80">
                     {[item.article?.publisher, relativeTime(item.createdAt)].filter(Boolean).join(' · ')}
                   </span>
@@ -178,7 +176,7 @@ export const PublicationsInbox: React.FC<PublicationsInboxProps> = ({
               <button
                 type="button"
                 onClick={() => openMenu(item)}
-                aria-label={`Más opciones de ${headlineOf(item)}`}
+                aria-label={`Más opciones de ${publicationTitle(item)}`}
                 className="flex h-12 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-brand-navy/80"
               >
                 <MoreVertical className="h-5 w-5" />
@@ -200,7 +198,7 @@ export const PublicationsInbox: React.FC<PublicationsInboxProps> = ({
       <BottomSheet isOpen={menuItem !== null} onClose={() => setMenuItem(null)} title="Opciones">
         {menuItem && (
           <>
-            <p className="line-clamp-2 text-sm text-brand-navy/80">{headlineOf(menuItem)}</p>
+            <p className="line-clamp-2 text-sm text-brand-navy/80">{publicationTitle(menuItem)}</p>
             <button
               type="button"
               onClick={() => {

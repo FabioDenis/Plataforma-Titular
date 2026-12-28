@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { compressPhoto, DEFAULT_FRAMING, PhotoFraming, StoredPhoto } from '../utils/storedPhoto';
+import { useDelayedSave } from './useDelayedSave';
 
 export interface PhotoStore {
   load: (publicationId: string) => Promise<StoredPhoto | null>;
@@ -7,8 +8,6 @@ export interface PhotoStore {
   save: (publicationId: string, photo: StoredPhoto | null) => Promise<void>;
   saveFraming: (publicationId: string, framing: PhotoFraming) => Promise<void>;
 }
-
-const FRAMING_SAVE_DELAY_MS = 800;
 
 interface CardPhotoOptions {
   /** Another article starts over: a photo never passes from one to the next. */
@@ -31,15 +30,7 @@ export function useCardPhoto({ article, publicationId, hasStoredPhoto, store, on
   const version = useRef(0);
   /** Writes go one after the other, so the last change is the one that stays. */
   const writes = useRef<Promise<void>>(Promise.resolve());
-  const pendingFraming = useRef<{ timer: number; save: () => void } | null>(null);
-
-  const flushFraming = () => {
-    const pending = pendingFraming.current;
-    if (!pending) return;
-    clearTimeout(pending.timer);
-    pendingFraming.current = null;
-    pending.save();
-  };
+  const { schedule: scheduleFraming, flush: flushFraming, cancel: cancelFraming } = useDelayedSave();
 
   useEffect(() => {
     const current = ++version.current;
@@ -89,9 +80,7 @@ export function useCardPhoto({ article, publicationId, hasStoredPhoto, store, on
     setFraming(next);
     const { publicationId: id, store: target, photo: hasPhoto } = latest.current;
     if (!hasPhoto || !id || !target) return;
-    if (pendingFraming.current) clearTimeout(pendingFraming.current.timer);
-    const save = () => write(() => target.saveFraming(id, next));
-    pendingFraming.current = { save, timer: window.setTimeout(flushFraming, FRAMING_SAVE_DELAY_MS) };
+    scheduleFraming(() => write(() => target.saveFraming(id, next)));
   };
 
   const upload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -120,8 +109,7 @@ export function useCardPhoto({ article, publicationId, hasStoredPhoto, store, on
 
   const remove = () => {
     version.current += 1;
-    if (pendingFraming.current) clearTimeout(pendingFraming.current.timer);
-    pendingFraming.current = null;
+    cancelFraming();
     latest.current.photo = null;
     setPhoto(null);
     const { publicationId: id, store: target } = latest.current;

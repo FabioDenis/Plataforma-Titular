@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { X, Search, Trash2, Newspaper, ArrowRight } from 'lucide-react';
 import { GeneratedNewsResult } from '../types';
-import { filterPublications, PublicationFilter, publicationStatus } from '../utils/publications';
+import { filterPublications, PublicationFilter, publicationStatus, publicationTitle } from '../utils/publications';
 import { StatusChip } from './mobile/StatusChip';
 import { PublishedToggle } from './PublishedToggle';
 
@@ -146,7 +146,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
                     </div>
 
                     <p className="text-xs font-semibold text-brand-ink line-clamp-2 leading-snug">
-                      {item.posts.feed.headline || item.article.title}
+                      {publicationTitle(item)}
                     </p>
 
                     <div className="mt-3 flex items-center justify-between gap-2">
@@ -154,7 +154,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
                       <PublishedToggle
                         isPublished={publicationStatus(item) === 'published'}
                         onChange={(published) => onSetPublished(item.id, published)}
-                        title={item.posts?.feed?.headline || item.article?.title}
+                        title={publicationTitle(item)}
                       />
                     </div>
 

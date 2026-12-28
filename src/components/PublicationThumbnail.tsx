@@ -20,7 +20,7 @@ export const PublicationThumbnail: React.FC<PublicationThumbnailProps> = ({ item
       style={{ backgroundColor: color, color: readableTextColor(color) }}
     >
       <span className="w-full truncate text-[9px] font-bold uppercase leading-tight">
-        {item.posts?.feed?.category || item.article?.category || 'Noticia'}
+        {item.cardEdits?.category || item.posts?.feed?.category || item.article?.category || 'Noticia'}
       </span>
       {image && (
         <img
