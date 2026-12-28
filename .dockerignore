@@ -28,11 +28,13 @@ credentials*.json
 openspec
 
 # Client sources are not part of the API image. Exceptions: server.ts bundles
-# src/data/sampleNews.ts, which imports src/types.ts (type-only), so those two
-# must remain reachable for the esbuild build stage.
+# src/data/sampleNews.ts, which imports src/types.ts (type-only), and
+# src/utils/lineBreaks.ts, so those must remain reachable for the esbuild build
+# stage. Keep this list in step with the COPY lines of the Dockerfile.
 src/*
 !src/data
 !src/types.ts
+!src/utils/lineBreaks.ts
 
 # Client assets and docs not needed by the server bundle
 public
