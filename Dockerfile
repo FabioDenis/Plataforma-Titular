@@ -19,9 +19,10 @@ RUN npm ci
 COPY server.ts ./
 COPY server/ ./server/
 # Required by the bundle graph: server.ts imports src/data/sampleNews.ts,
-# which imports src/types.ts (type-only). Nothing else from src/ is used.
+# which imports src/types.ts (type-only), and src/utils/lineBreaks.ts. Nothing else from src/ is used.
 COPY src/data/ ./src/data/
 COPY src/types.ts ./src/types.ts
+COPY src/utils/lineBreaks.ts ./src/utils/lineBreaks.ts
 RUN npm run build:server
 
 # ---- Stage 3: runtime — minimal production API image ----------------------

@@ -21,6 +21,7 @@ import { DEFAULT_IDENTITY } from '../data/sampleIdentities';
 import { GeneratedNewsResult, OrganizationIdentity, OutletBranding, SocialPostsOutput } from '../types';
 import type { PhotoStore } from './useCardPhoto';
 import { CardEdits, cardEditsUpdate } from '../utils/cardEdits';
+import { restoreLineBreaks } from '../utils/lineBreaks';
 import { readStoredPhoto } from '../utils/storedPhoto';
 import { buildLongCaptionsUpdate, LongCaptionsResult } from '../utils/captionLengths';
 
@@ -144,7 +145,12 @@ export function useOrganizationWorkspace(): OrganizationWorkspace {
     const unsubHistory = onSnapshot(
       historyQuery,
       (snap) => {
-        setHistory(snap.docs.map((d) => ({ ...(d.data() as GeneratedNewsResult), id: d.id })));
+        setHistory(
+          snap.docs.map((d) => {
+            const item = d.data() as GeneratedNewsResult;
+            return { ...item, posts: restoreLineBreaks(item.posts), id: d.id };
+          })
+        );
         setHistoryLoaded(true);
       },
       (err) => {
