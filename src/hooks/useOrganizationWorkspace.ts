@@ -66,6 +66,7 @@ export interface OrganizationWorkspace {
   addHistoryItem: (item: GeneratedNewsResult, replaceSameUrl?: boolean) => Promise<void>;
   saveLongCaptions: (historyId: string, posts: SocialPostsOutput, longs: LongCaptionsResult) => Promise<void>;
   setPublished: (historyId: string, published: boolean) => Promise<void>;
+  saveThumbnail: (historyId: string, thumbnail: string) => Promise<void>;
   deleteHistoryItem: (id: string) => Promise<void>;
   clearHistory: () => Promise<void>;
 }
@@ -230,6 +231,14 @@ export function useOrganizationWorkspace(): OrganizationWorkspace {
     [requireOrgId]
   );
 
+  const saveThumbnail = useCallback(
+    async (historyId: string, thumbnail: string) => {
+      const id = requireOrgId();
+      await updateDoc(doc(getClientDb(), 'organizations', id, 'history', historyId), { thumbnail });
+    },
+    [requireOrgId]
+  );
+
   const deleteHistoryItem = useCallback(
     async (historyId: string) => {
       const id = requireOrgId();
@@ -273,6 +282,7 @@ export function useOrganizationWorkspace(): OrganizationWorkspace {
     addHistoryItem,
     saveLongCaptions,
     setPublished,
+    saveThumbnail,
     deleteHistoryItem,
     clearHistory,
   };

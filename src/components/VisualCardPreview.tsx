@@ -56,6 +56,8 @@ interface VisualCardPreviewProps {
   captions?: Record<'instagram' | 'facebook', string> | null;
   isPublished?: boolean;
   onSetPublished?: (published: boolean) => void;
+  /** Called with every exported image, for the thumbnail of the publication. */
+  onExported?: (cardPng: string, hasOwnPhoto: boolean) => void;
 }
 
 /** Tools in the order they are used on a phone; the rest of the labels come from the editor tabs. */
@@ -76,6 +78,7 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
   captions,
   isPublished = false,
   onSetPublished,
+  onExported,
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -266,11 +269,13 @@ export const VisualCardPreview: React.FC<VisualCardPreviewProps> = ({
     if (!cardRef.current || !navigator.onLine) return null;
 
     try {
-      return await exportCardToExactPng({
+      const cardPng = await exportCardToExactPng({
         cardElement: cardRef.current,
         targetWidth: currentFormatConfig.width,
         targetHeight: currentFormatConfig.height,
       });
+      onExported?.(cardPng, !usesPlaceholderPhoto);
+      return cardPng;
     } catch (err: any) {
       console.error('Error exporting current card:', err);
       return null;

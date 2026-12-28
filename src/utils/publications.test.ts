@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterPublications, fitCardScale, formatArticleDate, publicationStatus, relativeTime } from './publications';
+import { filterPublications, fitCardScale, formatArticleDate, publicationStatus, relativeTime, shouldStoreThumbnail } from './publications';
 import type { GeneratedNewsResult } from '../types';
 
 const item = (id: string, headline: string, publisher: string, publishedAt?: string): GeneratedNewsResult =>
@@ -75,4 +75,11 @@ test('the card scale fits both sides of the box and never enlarges the card', ()
   assert.equal(fitCardScale({ width: 2000, height: 2000 }, card), 1);
   assert.equal(fitCardScale({ width: 0, height: 100 }, card), 0);
   assert.equal(fitCardScale({ width: 840, height: 2000 }, card, Infinity), 2);
+});
+
+test('the thumbnail is the last card with its own photo; the sample photo never replaces it', () => {
+  assert.equal(shouldStoreThumbnail({ hasOwnPhoto: true, current: undefined }), true);
+  assert.equal(shouldStoreThumbnail({ hasOwnPhoto: true, current: 'data:image/jpeg;base64,A' }), true);
+  assert.equal(shouldStoreThumbnail({ hasOwnPhoto: false, current: undefined }), true);
+  assert.equal(shouldStoreThumbnail({ hasOwnPhoto: false, current: 'data:image/jpeg;base64,A' }), false);
 });

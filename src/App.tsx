@@ -38,7 +38,8 @@ import { DEFAULT_IDENTITY } from './data/sampleIdentities';
 import { useOrganizationWorkspace } from './hooks/useOrganizationWorkspace';
 import { useBackToClose, useIsMobile, useVisibleViewport } from './hooks/useMobileShell';
 import { CaptionPlatform } from './utils/captionLengths';
-import { publicationStatus } from './utils/publications';
+import { publicationStatus, shouldStoreThumbnail } from './utils/publications';
+import { createCardThumbnail } from './utils/cardThumbnail';
 import { Newspaper, CheckCircle2, Building2 } from 'lucide-react';
 
 /** Whether this device had a session: decides what to show in the second it takes to check it. */
@@ -336,6 +337,17 @@ function MainAppContent() {
     persist(workspace.clearHistory(), 'No se pudo vaciar el historial.');
   };
 
+  const handleCardExported = async (cardPng: string, hasOwnPhoto: boolean) => {
+    const id = currentHistoryItem?.id;
+    if (!id || !shouldStoreThumbnail({ hasOwnPhoto, current: history.find((item) => item.id === id)?.thumbnail })) return;
+    try {
+      await workspace.saveThumbnail(id, await createCardThumbnail(cardPng));
+    } catch (err) {
+      // The image was already delivered: a missing thumbnail is not worth an error on screen.
+      console.warn('Could not save the thumbnail:', err);
+    }
+  };
+
   const handleDeleteHistoryItem = (id: string) => {
     persist(workspace.deleteHistoryItem(id), 'No se pudo eliminar la noticia del historial.');
   };
@@ -439,6 +451,7 @@ function MainAppContent() {
                 isReady={workspace.historyReady}
                 isOnline={isOnline}
                 publications={history}
+                brandColor={activeIdentity.visual.primaryColor}
                 generatingStep={isLoading ? loadingStep : null}
                 error={isNewOpen ? null : error}
                 onNew={() => setIsNewOpen(true)}
@@ -465,6 +478,7 @@ function MainAppContent() {
                 activeIdentity={activeIdentity}
                 status={currentStatus}
                 onSetPublished={(published) => currentHistoryItem && handleSetPublished(currentHistoryItem.id, published)}
+                onExported={handleCardExported}
                 onRequestLongCaptions={handleRequestLongCaptions}
               />
             )}
@@ -507,7 +521,7 @@ function MainAppContent() {
             />
 
             {!(currentArticle && currentPosts) && (
-              <RecentPublications publications={history} onOpen={handleSelectHistoryItem} onOpenAll={() => setIsHistoryOpen(true)} onSetPublished={handleSetPublished} />
+              <RecentPublications publications={history} brandColor={activeIdentity.visual.primaryColor} onOpen={handleSelectHistoryItem} onOpenAll={() => setIsHistoryOpen(true)} onSetPublished={handleSetPublished} />
             )}
 
             {/* Results Display Area */}
@@ -542,6 +556,7 @@ function MainAppContent() {
                     captions={shownCaptions}
                     isPublished={currentStatus === 'published'}
                     onSetPublished={(published) => currentHistoryItem && handleSetPublished(currentHistoryItem.id, published)}
+                    onExported={handleCardExported}
                   />
 
                   <div className="result-texts space-y-6">

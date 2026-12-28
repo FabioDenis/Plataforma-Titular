@@ -29,6 +29,7 @@ interface PublicationDetailProps {
   activeIdentity: OrganizationIdentity;
   status: PublicationStatus;
   onSetPublished: (published: boolean) => void;
+  onExported: (cardPng: string, hasOwnPhoto: boolean) => void;
   onRequestLongCaptions: () => Promise<LongCaptionsResult>;
 }
 
@@ -41,6 +42,7 @@ export const PublicationDetail: React.FC<PublicationDetailProps> = ({
   activeIdentity,
   status,
   onSetPublished,
+  onExported,
   onRequestLongCaptions,
 }) => {
   const [tab, setTab] = useState<DetailTab>('card');
@@ -96,6 +98,7 @@ export const PublicationDetail: React.FC<PublicationDetailProps> = ({
         captions={captions}
         isPublished={status === 'published'}
         onSetPublished={onSetPublished}
+        onExported={onExported}
       />
       <div hidden={tab !== 'texts'} className={paneClass}>
         <CaptionsTabs

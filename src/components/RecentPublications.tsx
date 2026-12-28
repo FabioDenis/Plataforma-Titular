@@ -1,14 +1,16 @@
 import React from 'react';
-import { ArrowRight, Newspaper } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { GeneratedNewsResult } from '../types';
 import { publicationStatus, relativeTime } from '../utils/publications';
 import { StatusChip } from './mobile/StatusChip';
+import { PublicationThumbnail } from './PublicationThumbnail';
 import { PublishedToggle } from './PublishedToggle';
 
 const SHOWN = 6;
 
 interface RecentPublicationsProps {
   publications: GeneratedNewsResult[];
+  brandColor: string;
   onOpen: (item: GeneratedNewsResult) => void;
   onOpenAll: () => void;
   onSetPublished: (id: string, published: boolean) => void;
@@ -17,6 +19,7 @@ interface RecentPublicationsProps {
 /** Desktop home: the latest publications, one click away from the editor. */
 export const RecentPublications: React.FC<RecentPublicationsProps> = ({
   publications,
+  brandColor,
   onOpen,
   onOpenAll,
   onSetPublished,
@@ -50,20 +53,7 @@ export const RecentPublications: React.FC<RecentPublicationsProps> = ({
               onClick={() => onOpen(item)}
               className="flex w-full flex-1 cursor-pointer gap-4 rounded-2xl p-4 pb-3 text-left"
             >
-              <span className="relative flex h-24 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-brand-primary-soft">
-                <Newspaper className="h-6 w-6 text-brand-primary-deep" aria-hidden="true" />
-                {item.article?.mainImage && (
-                  <img
-                    src={item.article.mainImage}
-                    alt=""
-                    loading="lazy"
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none';
-                    }}
-                    className="absolute inset-0 h-full w-full object-cover"
-                  />
-                )}
-              </span>
+              <PublicationThumbnail item={item} color={brandColor} className="h-24 w-20" />
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-3 text-base font-bold leading-snug text-brand-ink">
                   {item.posts?.feed?.headline || item.article?.title || 'Sin título'}
