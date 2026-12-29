@@ -4,6 +4,8 @@ import { SocialPostsOutput } from '../types';
 import {
   buildCopyText,
   captionEditKey,
+  CaptionEdits,
+  chosenLength,
   CaptionLength,
   CaptionPlatform as Platform,
   createRequestSequence,
@@ -16,8 +18,9 @@ import {
   shouldRequestLong,
   visibleLengthOptions,
 } from '../utils/captionLengths';
+import { useStoredEdits } from '../hooks/useStoredEdits';
 
-export type { LongCaptionsResult };
+export type { CaptionEdits, LongCaptionsResult };
 
 const LENGTH_LABELS: Record<CaptionLength, string> = { short: 'Corto', medium: 'Medio', long: 'Largo' };
 
@@ -29,6 +32,10 @@ interface CaptionsTabsProps {
   onRequestLongCaptions?: () => Promise<LongCaptionsResult>;
   /** Reports the text shown for each network (chosen length and edits included), to publish what the user sees. */
   onCaptionsChange?: (captions: Record<Platform, string>) => void;
+  publicationId?: string;
+  /** Changes already stored with the publication. */
+  captionEdits?: CaptionEdits;
+  onSaveCaptionEdits?: (publicationId: string, changes: CaptionEdits | null) => Promise<void>;
 }
 
 export const CaptionsTabs: React.FC<CaptionsTabsProps> = ({
@@ -36,33 +43,42 @@ export const CaptionsTabs: React.FC<CaptionsTabsProps> = ({
   callToAction,
   onRequestLongCaptions,
   onCaptionsChange,
+  publicationId,
+  captionEdits = {},
+  onSaveCaptionEdits,
 }) => {
   const [activePlatform, setActivePlatform] = useState<Platform>('instagram');
-  const [activeLength, setActiveLength] = useState<CaptionLength>('medium');
   const [copied, setCopied] = useState(false);
 
   // Inline edits, kept separately per network and length so switching never loses them.
-  const [edits, setEdits] = useState<Record<string, string>>({});
+  const [saveFailed, setSaveFailed] = useState(false);
+  const { edits, change } = useStoredEdits<CaptionEdits>({
+    source: posts,
+    publicationId,
+    stored: captionEdits,
+    save: onSaveCaptionEdits,
+    onError: () => setSaveFailed(true),
+  });
   // Long captions loaded on demand for the current generation.
   const [loadedLong, setLoadedLong] = useState<LoadedLongCaptions>({});
   const [longStatus, setLongStatus] = useState<LongCaptionStatus>('idle');
   const [longError, setLongError] = useState('');
   const requestSeq = useRef(createRequestSequence());
 
-  // Reset edits and on-demand texts when a different generation is shown.
+  // Reset the on-demand texts when a different generation is shown.
   React.useEffect(() => {
     requestSeq.current.invalidate();
-    setEdits({});
+    setSaveFailed(false);
     setLoadedLong({});
     setLongStatus('idle');
     setLongError('');
-    setActiveLength('medium');
   }, [posts]);
 
   const lengthOptions = visibleLengthOptions(posts, activePlatform, Boolean(onRequestLongCaptions)).map((id) => ({ id, label: LENGTH_LABELS[id] }));
   const showLengthSelector = lengthOptions.length > 0;
-  const selectedLength = effectiveLength(posts, activePlatform, activeLength);
   const longText = longTextFor(posts, activePlatform, loadedLong);
+  const activeLength = chosenLength(edits, longText, longStatus);
+  const selectedLength = effectiveLength(posts, activePlatform, activeLength);
   const waitingForLong = selectedLength === 'long' && !longText;
 
   const editKey = captionEditKey(activePlatform, selectedLength);
@@ -75,7 +91,8 @@ export const CaptionsTabs: React.FC<CaptionsTabsProps> = ({
   }, [posts, activeLength, loadedLong, edits, onCaptionsChange]);
 
   const setCurrentCaption = (text: string) => {
-    setEdits((previous) => ({ ...previous, [editKey]: text }));
+    setSaveFailed(false);
+    change({ [editKey]: text });
   };
 
   const requestLong = async () => {
@@ -96,7 +113,7 @@ export const CaptionsTabs: React.FC<CaptionsTabsProps> = ({
   };
 
   const handleSelectLength = (length: CaptionLength) => {
-    setActiveLength(length);
+    change({ length });
     if (shouldRequestLong(length, longText, longStatus)) void requestLong();
   };
 
@@ -228,6 +245,21 @@ export const CaptionsTabs: React.FC<CaptionsTabsProps> = ({
               onChange={(e) => setCurrentCaption(e.target.value)}
               className="w-full rounded-lg border border-brand-navy/15 bg-white p-3.5 text-xs text-brand-ink leading-relaxed font-sans placeholder-brand-navy/40 focus:border-brand-primary focus:outline-none transition-colors resize-y font-medium"
             />
+          )}
+
+          {saveFailed && (
+            <p role="alert" className="text-xs text-rose-700">
+              No se pudieron guardar los cambios del texto. Si cerrás la publicación, se pierden.
+            </p>
+          )}
+          {!waitingForLong && edits[editKey] !== undefined && (
+            <button
+              type="button"
+              onClick={() => change({ [editKey]: undefined })}
+              className="min-h-11 cursor-pointer text-sm font-semibold text-brand-navy underline underline-offset-4"
+            >
+              Volver al texto original
+            </button>
           )}
 
           {/* Copy Action Bar */}

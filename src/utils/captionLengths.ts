@@ -9,6 +9,12 @@ export type LongCaptionStatus = 'idle' | 'loading' | 'error';
 export type LoadedLongCaptions = Partial<Record<CaptionPlatform, string>>;
 export type LongCaptionsResult = Record<CaptionPlatform, { long: string }>;
 
+/**
+ * What was changed by hand on the captions of a publication: the texts, by captionEditKey, and the chosen `length`.
+ * Undefined = back to the generated one.
+ */
+export type CaptionEdits = Record<string, string | undefined>;
+
 type CaptionPosts = Pick<SocialPostsOutput, 'instagram' | 'facebook' | 'captionLengths'>;
 
 const CAPTION_PLATFORMS: CaptionPlatform[] = ['instagram', 'facebook'];
@@ -49,13 +55,29 @@ export function captionEditKey(platform: CaptionPlatform, length: CaptionLength)
   return `${platform}:${length}`;
 }
 
+const CAPTION_LENGTHS: CaptionLength[] = ['short', 'medium', 'long'];
+
+export function readCaptionEdits(data: unknown): CaptionEdits {
+  if (!data || typeof data !== 'object') return {};
+  const stored = data as Record<string, unknown>;
+  const textKeys = CAPTION_PLATFORMS.flatMap((platform) => CAPTION_LENGTHS.map((length) => captionEditKey(platform, length)));
+  const edits = Object.fromEntries(textKeys.filter((key) => typeof stored[key] === 'string').map((key) => [key, stored[key] as string]));
+  return CAPTION_LENGTHS.includes(stored.length as CaptionLength) ? { ...edits, length: stored.length as string } : edits;
+}
+
+/** The chosen length. A stored "long" whose text is not available, nor on its way, shows the medium one. */
+export function chosenLength(edits: CaptionEdits, longText: string | undefined, status: LongCaptionStatus): CaptionLength {
+  const length = (edits.length as CaptionLength | undefined) ?? 'medium';
+  return length === 'long' && !longText && status === 'idle' ? 'medium' : length;
+}
+
 /** Text shown in the editor (and copied): the inline edit when there is one, else the base text. */
 export function currentCaptionText(
   posts: CaptionPosts,
   platform: CaptionPlatform,
   length: CaptionLength,
   loadedLong: LoadedLongCaptions,
-  edits: Record<string, string>
+  edits: CaptionEdits
 ): string {
   return edits[captionEditKey(platform, length)] ?? baseCaptionText(posts, platform, length, loadedLong);
 }

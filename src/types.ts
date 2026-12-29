@@ -1,5 +1,6 @@
 import type { BrandStripFields } from './utils/brandStrip';
 import type { CardEdits } from './utils/cardEdits';
+import type { CaptionEdits } from './utils/captionLengths';
 
 export const DEFAULT_TRIAL_PUBLICATION_LIMIT = 3;
 
@@ -241,6 +242,8 @@ export interface GeneratedNewsResult {
   hasPhoto?: boolean;
   /** Changes made by hand on the card. See src/utils/cardEdits.ts. */
   cardEdits?: CardEdits;
+  /** Changes made by hand on the captions. See src/utils/captionLengths.ts. */
+  captionEdits?: CaptionEdits;
   article: NewsArticleData;
   posts: SocialPostsOutput;
   branding: OutletBranding;

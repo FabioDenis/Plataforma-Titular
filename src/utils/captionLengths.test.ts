@@ -5,12 +5,14 @@ import {
   buildCopyText,
   buildLongCaptionsUpdate,
   captionEditKey,
+  chosenLength,
   createRequestSequence,
   currentCaptionText,
   effectiveLength,
   longCaptionNetworks,
   longTextFor,
   mergeLongCaptions,
+  readCaptionEdits,
   shouldRequestLong,
   visibleLengthOptions,
 } from './captionLengths';
@@ -144,4 +146,24 @@ test('the local history item gains the long texts without losing other fields', 
   assert.equal('long' in (ONLY_IG.captionLengths as any).instagram, false, 'input is not mutated');
   const old = posts();
   assert.equal(mergeLongCaptions(old, LONGS), old);
+});
+
+test('stored caption edits come back per network and length; anything else is ignored', () => {
+  const edits = { 'instagram:medium': 'Corregido', 'facebook:short': '', length: 'short' };
+  assert.deepEqual(readCaptionEdits(edits), edits);
+  assert.deepEqual(readCaptionEdits({ 'instagram:medium': 3, 'linkedin:medium': 'x', length: 'huge' }), {});
+  assert.deepEqual(readCaptionEdits(undefined), {});
+});
+
+test('a stored long length without its text shows the medium one instead of waiting forever', () => {
+  assert.equal(chosenLength({}, undefined, 'idle'), 'medium');
+  assert.equal(chosenLength({ length: 'short' }, undefined, 'idle'), 'short');
+  assert.equal(chosenLength({ length: 'long' }, undefined, 'idle'), 'medium');
+  assert.equal(chosenLength({ length: 'long' }, undefined, 'loading'), 'long');
+  assert.equal(chosenLength({ length: 'long' }, undefined, 'error'), 'long');
+  assert.equal(chosenLength({ length: 'long' }, 'Texto', 'idle'), 'long');
+});
+
+test('an edit taken back shows the generated text again', () => {
+  assert.equal(currentCaptionText(posts(), 'instagram', 'medium', {}, { 'instagram:medium': undefined }), 'IG medio');
 });

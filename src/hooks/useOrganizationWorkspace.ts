@@ -23,7 +23,7 @@ import type { PhotoStore } from './useCardPhoto';
 import { CardEdits, cardEditsUpdate } from '../utils/cardEdits';
 import { restoreLineBreaks } from '../utils/lineBreaks';
 import { readStoredPhoto } from '../utils/storedPhoto';
-import { buildLongCaptionsUpdate, LongCaptionsResult } from '../utils/captionLengths';
+import { CaptionEdits, buildLongCaptionsUpdate, LongCaptionsResult } from '../utils/captionLengths';
 
 const HISTORY_LIMIT = 50;
 // Firestore allows at most 500 writes per batch, and each entry takes two: itself and its photo.
@@ -74,6 +74,7 @@ export interface OrganizationWorkspace {
   saveThumbnail: (historyId: string, thumbnail: string) => Promise<void>;
   photoStore: PhotoStore;
   saveCardEdits: (historyId: string, changes: CardEdits | null) => Promise<void>;
+  saveCaptionEdits: (historyId: string, changes: CaptionEdits | null) => Promise<void>;
   deleteHistoryItem: (id: string) => Promise<void>;
   clearHistory: () => Promise<void>;
 }
@@ -262,6 +263,17 @@ export function useOrganizationWorkspace(): OrganizationWorkspace {
     [requireOrgId]
   );
 
+  const saveCaptionEdits = useCallback(
+    async (historyId: string, changes: CaptionEdits | null) => {
+      const id = requireOrgId();
+      const update = changes
+        ? Object.fromEntries(Object.entries(changes).map(([key, value]) => [`captionEdits.${key}`, value ?? deleteField()]))
+        : { captionEdits: deleteField() };
+      await updateDoc(doc(getClientDb(), 'organizations', id, 'history', historyId), update);
+    },
+    [requireOrgId]
+  );
+
   const photoStore = useMemo<PhotoStore>(
     () => ({
       load: async (historyId) => {
@@ -339,6 +351,7 @@ export function useOrganizationWorkspace(): OrganizationWorkspace {
     saveThumbnail,
     photoStore,
     saveCardEdits,
+    saveCaptionEdits,
     deleteHistoryItem,
     clearHistory,
   };
